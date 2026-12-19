@@ -1,43 +1,131 @@
-"""FastAPI application entrypoint (P0 scaffold — stub routes)."""
+"""FastAPI application entrypoint (P2 backend foundation)."""
 
-from fastapi import APIRouter, FastAPI, Query, status
-from fastapi.responses import JSONResponse, Response
+import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from pathlib import Path
+from typing import Any
 
-from app.schemas import (
-    AskRequest,
-    AskResponse,
-    Case,
-    CaseSummary,
-    ComparisonResult,
-    ErrorResponse,
-    FailureMessageKey,
-    HealthResponse,
-    PriorChoice,
-    ReviewRequest,
-    RunCreateRequest,
-    RunEvent,
-    RunStarted,
-    SavedReport,
-    SessionRequest,
-    SessionResponse,
-    Transcript,
-)
+from fastapi import APIRouter, FastAPI, Request, status
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
+
+from app.api import auth, cases, reports, runs, stubs
+from app.api.limits import ASKS_PER_USER_PER_HOUR, RUNS_PER_USER_PER_HOUR, SlidingWindowLimiter
+from app.config import Settings, get_settings
+from app.runs import Pipeline, RunEngine
+from app.schemas import ErrorResponse, FailureMessageKey, HealthResponse
+from app.storage.case_store import CaseStore
+from app.storage.db import Database, ReportUploader
+
+logger = logging.getLogger(__name__)
+
+_DEFAULT_DB_PATH = Path(__file__).resolve().parents[1] / "data" / "second_opinion.db"
+_DEV_CORS_ORIGINS = ["http://localhost:5173"]
 
 
-def _not_implemented() -> JSONResponse:
+def _internal_error_response(status_code: int) -> JSONResponse:
     return JSONResponse(
-        status_code=status.HTTP_501_NOT_IMPLEMENTED,
+        status_code=status_code,
         content=ErrorResponse(message_key=FailureMessageKey.INTERNAL).model_dump(),
     )
 
 
-def create_app() -> FastAPI:
+def create_app(
+    *,
+    settings: Settings | None = None,
+    case_store: CaseStore | None = None,
+    db: Database | None = None,
+    pipeline: Pipeline | None = None,
+    token_verifier: auth.TokenVerifier | None = None,
+    report_uploader: ReportUploader | None = None,
+    gcs_client: Any | None = None,
+    run_timeout_s: float = 180.0,
+) -> FastAPI:
     """Create and configure the FastAPI application."""
+    cfg = settings or get_settings()
+
+    if cfg.image_provider == "mock" and not cfg.allow_mock_inference:
+        raise RuntimeError(
+            "Refusing to start: IMAGE_PROVIDER=mock requires ALLOW_MOCK_INFERENCE=true"
+        )
+    if cfg.app_env == "prod" and cfg.auth_mode == "dev":
+        raise RuntimeError("Refusing to start: AUTH_MODE=dev is not allowed when APP_ENV=prod")
+
+    session_manager = auth.SessionManager(cfg, token_verifier=token_verifier)
+    resolved_store = case_store or CaseStore(
+        mode=cfg.case_store,
+        gcs_bucket=cfg.gcs_bucket,
+        gcs_client=gcs_client,
+    )
+    resolved_db = db or Database(
+        db_path=_DEFAULT_DB_PATH,
+        mirror_to_gcs=(cfg.case_store == "gcs"),
+        gcs_bucket=cfg.gcs_bucket,
+        gcs_client=gcs_client,
+        report_uploader=report_uploader,
+    )
+    run_engine = RunEngine(
+        db=resolved_db,
+        case_store=resolved_store,
+        pipeline=pipeline,
+        timeout_s=run_timeout_s,
+    )
+
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+        try:
+            yield
+        finally:
+            await run_engine.shutdown()
+
     app = FastAPI(
         title="Second Opinion API",
         version="0.1.0",
-        description="Follow-up chest scan comparison API (scaffold).",
+        description="Follow-up chest scan comparison API.",
+        lifespan=lifespan,
     )
+
+    app.state.settings = cfg
+    app.state.session_manager = session_manager
+    app.state.case_store = resolved_store
+    app.state.db = resolved_db
+    app.state.run_engine = run_engine
+    app.state.runs_limiter = SlidingWindowLimiter(RUNS_PER_USER_PER_HOUR)
+    app.state.asks_limiter = SlidingWindowLimiter(ASKS_PER_USER_PER_HOUR)
+
+    if cfg.app_env == "dev":
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=_DEV_CORS_ORIGINS,
+            allow_credentials=True,
+            allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
+            allow_headers=["*"],
+        )
+
+    @app.exception_handler(StarletteHTTPException)
+    async def http_exception_handler(request: Request, exc: StarletteHTTPException) -> JSONResponse:
+        del request
+        return _internal_error_response(exc.status_code)
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_exception_handler(
+        request: Request, exc: RequestValidationError
+    ) -> JSONResponse:
+        del request, exc
+        return _internal_error_response(status.HTTP_422_UNPROCESSABLE_ENTITY)
+
+    @app.exception_handler(Exception)
+    async def global_exception_handler(request: Request, exc: Exception) -> JSONResponse:
+        run_id = request.path_params.get("run_id")
+        if run_id:
+            logger.exception("Unhandled exception on %s (run_id=%s)", request.url.path, run_id)
+        else:
+            logger.exception("Unhandled exception on %s", request.url.path)
+        del exc
+        return _internal_error_response(status.HTTP_500_INTERNAL_SERVER_ERROR)
 
     api = APIRouter(prefix="/api")
 
@@ -45,98 +133,11 @@ def create_app() -> FastAPI:
     async def health() -> HealthResponse:
         return HealthResponse(status="ok")
 
-    @api.post("/session", response_model=SessionResponse, tags=["auth"])
-    async def create_session(payload: SessionRequest) -> JSONResponse:
-        del payload
-        return _not_implemented()
-
-    @api.delete("/session", tags=["auth"])
-    async def delete_session() -> JSONResponse:
-        return _not_implemented()
-
-    @api.get("/cases", response_model=list[CaseSummary], tags=["cases"])
-    async def list_cases() -> JSONResponse:
-        return _not_implemented()
-
-    @api.get("/cases/{case_id}", response_model=Case, tags=["cases"])
-    async def get_case(case_id: str) -> JSONResponse:
-        del case_id
-        return _not_implemented()
-
-    @api.get(
-        "/studies/{study_id}/slices/{index}",
-        responses={200: {"content": {"image/jpeg": {}}}},
-        tags=["studies"],
-    )
-    async def get_slice(
-        study_id: str,
-        index: int,
-        window: str = Query(default="lung", pattern="^(lung|soft)$"),
-    ) -> Response:
-        del study_id, index, window
-        return _not_implemented()
-
-    @api.get(
-        "/studies/{study_id}/image",
-        responses={200: {"content": {"image/jpeg": {}}}},
-        tags=["studies"],
-    )
-    async def get_xray_image(study_id: str) -> Response:
-        del study_id
-        return _not_implemented()
-
-    @api.post("/runs", response_model=RunStarted, tags=["runs"])
-    async def start_run(payload: RunCreateRequest) -> JSONResponse:
-        del payload
-        return _not_implemented()
-
-    @api.get(
-        "/runs/{run_id}/events",
-        response_model=RunEvent,
-        responses={200: {"content": {"text/event-stream": {}}}},
-        tags=["runs"],
-    )
-    async def run_events(run_id: str) -> JSONResponse:
-        del run_id
-        return _not_implemented()
-
-    @api.post("/runs/{run_id}/prior-choice", response_model=RunStarted, tags=["runs"])
-    async def choose_prior(run_id: str, payload: PriorChoice) -> JSONResponse:
-        del run_id, payload
-        return _not_implemented()
-
-    @api.get("/runs/{run_id}/result", response_model=ComparisonResult, tags=["runs"])
-    async def get_run_result(run_id: str) -> JSONResponse:
-        del run_id
-        return _not_implemented()
-
-    @api.post("/runs/{run_id}/review", response_model=SavedReport, tags=["runs"])
-    async def submit_review(run_id: str, payload: ReviewRequest) -> JSONResponse:
-        del run_id, payload
-        return _not_implemented()
-
-    @api.post(
-        "/runs/{run_id}/speak",
-        responses={200: {"content": {"audio/wav": {}}}},
-        tags=["voice"],
-    )
-    async def speak_run(run_id: str) -> Response:
-        del run_id
-        return _not_implemented()
-
-    @api.get("/reports/{report_id}", response_model=SavedReport, tags=["reports"])
-    async def get_report(report_id: str) -> JSONResponse:
-        del report_id
-        return _not_implemented()
-
-    @api.post("/ask", response_model=AskResponse, tags=["ask"])
-    async def ask(payload: AskRequest) -> JSONResponse:
-        del payload
-        return _not_implemented()
-
-    @api.post("/voice/transcribe", response_model=Transcript, tags=["voice"])
-    async def transcribe_voice() -> JSONResponse:
-        return _not_implemented()
+    api.include_router(auth.router)
+    api.include_router(cases.router)
+    api.include_router(runs.router)
+    api.include_router(reports.router)
+    api.include_router(stubs.router)
 
     app.include_router(api)
     return app

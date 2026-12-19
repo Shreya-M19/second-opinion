@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Second Opinion API",
-    "description": "Follow-up chest scan comparison API (scaffold).",
+    "description": "Follow-up chest scan comparison API.",
     "version": "0.1.0"
   },
   "paths": {
@@ -78,7 +78,13 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object",
+                  "title": "Response Delete Session Api Session Delete"
+                }
               }
             }
           }
@@ -484,47 +490,6 @@
         }
       }
     },
-    "/api/runs/{run_id}/speak": {
-      "post": {
-        "tags": [
-          "voice"
-        ],
-        "summary": "Speak Run",
-        "operationId": "speak_run_api_runs__run_id__speak_post",
-        "parameters": [
-          {
-            "name": "run_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Run Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              },
-              "audio/wav": {}
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/reports/{report_id}": {
       "get": {
         "tags": [
@@ -622,6 +587,47 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Transcript"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/runs/{run_id}/speak": {
+      "post": {
+        "tags": [
+          "voice"
+        ],
+        "summary": "Speak Run",
+        "operationId": "speak_run_api_runs__run_id__speak_post",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              },
+              "audio/wav": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
