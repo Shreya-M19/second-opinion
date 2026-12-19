@@ -9,7 +9,8 @@ from typing import Any
 from fastapi import APIRouter, FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.agents import AdkComparisonPipeline, GenAiLlmGateway, LlmGateway
@@ -29,6 +30,7 @@ from app.voice import VoiceService
 logger = logging.getLogger(__name__)
 
 _DEFAULT_DB_PATH = Path(__file__).resolve().parents[1] / "data" / "second_opinion.db"
+_DEFAULT_FRONTEND_DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"
 _DEV_CORS_ORIGINS = ["http://localhost:5173"]
 
 
@@ -80,6 +82,7 @@ def create_app(
     report_uploader: ReportUploader | None = None,
     gcs_client: Any | None = None,
     run_timeout_s: float = 180.0,
+    frontend_dist: Path | None = None,
 ) -> FastAPI:
     """Create and configure the FastAPI application."""
     cfg = settings or get_settings()
@@ -193,6 +196,23 @@ def create_app(
     api.include_router(voice.router)
 
     app.include_router(api)
+
+    dist_dir = frontend_dist if frontend_dist is not None else _DEFAULT_FRONTEND_DIST
+    index_file = dist_dir / "index.html"
+    if (cfg.app_env == "prod" or frontend_dist is not None) and index_file.is_file():
+        assets_dir = dist_dir / "assets"
+        if assets_dir.is_dir():
+            app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="assets")
+
+        @app.get("/{full_path:path}", include_in_schema=False)
+        async def serve_spa(full_path: str) -> FileResponse:
+            if full_path.startswith("api/") or full_path == "api":
+                raise StarletteHTTPException(status_code=status.HTTP_404_NOT_FOUND)
+            candidate = (dist_dir / full_path).resolve()
+            if dist_dir.resolve() in candidate.parents and candidate.is_file():
+                return FileResponse(str(candidate))
+            return FileResponse(str(index_file))
+
     return app
 
 

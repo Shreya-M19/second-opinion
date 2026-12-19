@@ -1,0 +1,108 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test } from "@playwright/test";
+import path from "node:path";
+
+const FORBIDDEN_WORDS = [
+  "Gemini",
+  "MedGemma",
+  "Colab",
+  "ADK",
+  "agent",
+  "model",
+  "provider",
+  "prompt",
+  "token",
+  "API",
+  "endpoint",
+  "latency",
+  "Cloud Run",
+  "bucket",
+  "queue",
+  "worker",
+  "JSON",
+  "LLM",
+  "confidence",
+];
+
+function assertNoForbiddenWords(visibleText: string) {
+  for (const word of FORBIDDEN_WORDS) {
+    const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+");
+    expect(visibleText).not.toMatch(new RegExp(`\\b${escaped}\\b`, "i"));
+  }
+}
+
+const SCREENSHOT_DIR = path.resolve(__dirname, "../../docs/ui/screenshots");
+
+test.describe("Second Opinion E2E Flow", () => {
+  test("completes login, compare, review gate, report preview/download, viewer >=60% width, a11y, and forbidden-word scan", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+
+    // 1. About page check
+    await page.goto("/about");
+    await expect(page.getByRole("heading", { name: /A second pair of eyes/i })).toBeVisible();
+    assertNoForbiddenWords(await page.locator("body").innerText());
+    const axeAbout = await new AxeBuilder({ page }).analyze();
+    expect(axeAbout.violations.filter((v) => v.impact === "critical" || v.impact === "serious")).toEqual([]);
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "about.png") });
+
+    // 2. Sign-in page check
+    await page.goto("/login");
+    assertNoForbiddenWords(await page.locator("body").innerText());
+    const axeLogin = await new AxeBuilder({ page }).analyze();
+    expect(axeLogin.violations.filter((v) => v.impact === "critical" || v.impact === "serious")).toEqual([]);
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "login.png") });
+
+    // Demo login -> Workspace Idle
+    await page.getByTestId("demo-signin-button").click();
+    await expect(page.getByTestId("left-compare-button")).toBeVisible();
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "workspace-idle.png") });
+
+    // 3. Viewer >= 60% of 1440px viewport width with both panels open
+    const viewerBox = await page.getByTestId("viewer-column").boundingBox();
+    expect(viewerBox).not.toBeNull();
+    expect(viewerBox!.width).toBeGreaterThanOrEqual(1440 * 0.6);
+
+    // 4. Start Compare -> Running -> Review
+    await page.getByTestId("left-compare-button").click();
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "workspace-running.png") });
+
+    await expect(page.getByTestId("review-panel")).toBeVisible({ timeout: 10000 });
+    assertNoForbiddenWords(await page.locator("body").innerText());
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "workspace-review.png") });
+
+    const saveBtn = page.getByTestId("save-report-button");
+    await expect(saveBtn).toBeDisabled();
+
+    // Accept A, Edit B, Reject C (or accept remaining cards if running against 2-finding TestPipeline)
+    await page.getByTestId("finding-card-A").getByRole("button", { name: "Accept" }).click();
+    const cardB = page.getByTestId("finding-card-B");
+    if (await cardB.isVisible()) {
+      await cardB.getByRole("button", { name: "Edit" }).click();
+      await cardB.getByRole("textbox").fill("Reviewed and confirmed interval change on follow-up scan.");
+      await cardB.getByRole("button", { name: "Save edit" }).click();
+    }
+    const cardC = page.getByTestId("finding-card-C");
+    if (await cardC.isVisible()) {
+      await cardC.getByRole("button", { name: "Reject" }).click();
+    }
+
+    await expect(saveBtn).toBeEnabled();
+    await saveBtn.click();
+    await expect(page.getByTestId("saved-panel")).toBeVisible();
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "workspace-saved.png") });
+
+    // Preview & Download PDF
+    await page.getByRole("button", { name: "Preview report" }).click();
+    await expect(page.getByTestId("report-preview-modal")).toBeVisible();
+    assertNoForbiddenWords(await page.getByTestId("report-preview-modal").innerText());
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "report-preview.png") });
+
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      page.getByRole("button", { name: "Download PDF" }).click(),
+    ]);
+    expect(download.suggestedFilename()).toMatch(/^SecondOpinion_DEMO-CT-01_\d{8}-\d{4}\.pdf$/);
+  });
+});
