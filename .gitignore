@@ -1,0 +1,40 @@
+# Environment and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+service-account*.json
+firebase-adminsdk*.json
+colab/secrets*
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+*.db
+*.sqlite3
+
+# Node / Frontend
+node_modules/
+frontend/dist/
+frontend/playwright-report/
+frontend/test-results/
+.vite/
+
+# Datasets and model artifacts (keep manifests only)
+datasets/raw/
+datasets/cases/**/*.jpg
+datasets/cases/**/*.jpeg
+datasets/cases/**/*.png
+*.dcm
+*.nii
+*.nii.gz
+*.litertlm
+
+# OS / Editor
+.DS_Store
+.vscode/
+.idea/
