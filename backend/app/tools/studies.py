@@ -10,7 +10,7 @@ def _extract_field(
     item: InternalStudy | Study | dict[str, Any], name: str, default: Any = None
 ) -> Any:
     if isinstance(item, InternalStudy):
-        if name in {"patient_key", "body_part"}:
+        if name in {"patient_key", "body_part", "tcia_date_clamped"}:
             return getattr(item, name)
         return getattr(item.study, name, default)
     if isinstance(item, dict):
@@ -51,18 +51,29 @@ def validate_pair(
     elif current_patient != prior_patient:
         reasons.append("different_patient")
 
+    current_mod = _normalize_modality(_extract_field(current, "modality"))
+    prior_mod = _normalize_modality(_extract_field(prior, "modality"))
+
     current_date = _extract_field(current, "date")
     prior_date = _extract_field(prior, "date")
-    if current_date is None or prior_date is None or not (prior_date < current_date):
+    same_day_clamped_xr_ct = (
+        bool(_extract_field(prior, "tcia_date_clamped", False))
+        and current_mod == "CT"
+        and prior_mod == "XR"
+        and current_date is not None
+        and prior_date == current_date
+    )
+    if (
+        current_date is None
+        or prior_date is None
+        or (not same_day_clamped_xr_ct and not (prior_date < current_date))
+    ):
         reasons.append("prior_not_earlier")
 
     current_body = str(_extract_field(current, "body_part", "") or "").strip().lower()
     prior_body = str(_extract_field(prior, "body_part", "") or "").strip().lower()
     if current_body != "chest" or prior_body != "chest":
         reasons.append("not_chest")
-
-    current_mod = _normalize_modality(_extract_field(current, "modality"))
-    prior_mod = _normalize_modality(_extract_field(prior, "modality"))
 
     comparison_type: ComparisonType | None = None
     if current_mod == "CT" and prior_mod == "CT":
@@ -103,10 +114,16 @@ def get_prior_studies(case_id: str, store: CaseStore) -> list[Study]:
     for candidate in internal.studies:
         if candidate.study.study_id == current.study.study_id:
             continue
+        same_day_clamped_xr_ct = (
+            candidate.tcia_date_clamped
+            and current.study.modality == Modality.CT
+            and candidate.study.modality == Modality.XR
+            and candidate.study.date == current.study.date
+        )
         if (
             candidate.patient_key
             and candidate.patient_key == current.patient_key
-            and candidate.study.date < current.study.date
+            and (candidate.study.date < current.study.date or same_day_clamped_xr_ct)
         ):
             priors.append(candidate.study.model_copy(deep=True))
 

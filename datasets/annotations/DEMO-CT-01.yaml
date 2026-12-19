@@ -1,0 +1,16 @@
+title: "Chest CT · Follow-up"
+reason_for_exam: "Annual follow-up chest CT compared with earlier baseline chest CT."
+studies:
+  - study_id: "nlst-205235-pri"
+    role: prior
+    modality: CT
+    raw_path: "nlst/NLST/205235/01-02-1999-NA-NLST-ACRIN-17895/2.000000-0OPAGELSPLUSSTANDARD3602.51204026.71.5-55158"
+    description: "Baseline Chest CT"
+  - study_id: "nlst-205235-cur"
+    role: current
+    modality: CT
+    raw_path: "nlst/NLST/205235/01-02-2000-NA-NLST-ACRIN-48610/2.000000-1OPAGELSPLUSSTANDARD3602.51204026.71.5-24985"
+    description: "Follow-up Chest CT"
+# Add hand-marked lesion endpoint coordinates under demo_annotations if millimeter size comparison is desired:
+ground_truth: []
+demo_annotations: []

@@ -63,11 +63,11 @@ def _save_jpeg_clean(img: Image.Image, path: Path, quality: int = 90) -> None:
 def _load_series_datasets(series_dir: Path) -> list[pydicom.Dataset]:
     datasets: list[pydicom.Dataset] = []
     for f in sorted(series_dir.iterdir()):
-        if not f.is_file() or f.name.startswith("."):
+        if not f.is_file() or f.name.startswith(".") or f.suffix.lower() == ".xml":
             continue
         try:
             ds = pydicom.dcmread(f, force=True)
-            if hasattr(ds, "pixel_array"):
+            if "PixelData" in ds:
                 datasets.append(ds)
         except Exception:
             continue
@@ -207,10 +207,17 @@ def build_case(case_id: str, config_path: Path) -> Path:
     if not prior_ids:
         raise ValueError("Case config must define at least one prior study")
 
+    tcia_clamped = bool(cfg.get("tcia_date_clamped", False))
     slice_map: dict[str, list[int]] = {}
     for st in studies_out:
         if st["role"] == "prior":
-            if st["date"] >= current_study["date"]:
+            same_day_xr_ct_clamped = (
+                tcia_clamped
+                and st["modality"] == "XR"
+                and current_study["modality"] == "CT"
+                and st["date"] == current_study["date"]
+            )
+            if not same_day_xr_ct_clamped and st["date"] >= current_study["date"]:
                 raise ValueError(
                     f"Prior study {st['study_id']} date {st['date']} is not earlier than "
                     f"current date {current_study['date']}"
@@ -233,6 +240,7 @@ def build_case(case_id: str, config_path: Path) -> Path:
         "slice_map_method": "nearest_z" if slice_map else None,
         "body_part": "chest",
         "patient_key": next(iter(patient_keys)),
+        "tcia_date_clamped": tcia_clamped,
         "ground_truth": cfg.get("ground_truth", []),
         "demo_annotations": cfg.get("demo_annotations", []),
     }

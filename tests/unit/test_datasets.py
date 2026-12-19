@@ -170,6 +170,9 @@ def test_real_manifests_if_present() -> None:
         current = next(s for s in validated.studies if s.study_id == validated.current_study_id)
         for prior_id in validated.prior_study_ids:
             prior = next(s for s in validated.studies if s.study_id == prior_id)
-            assert prior.date < current.date
+            if raw.get("tcia_date_clamped") and prior.modality.value == "XR":
+                assert prior.date <= current.date
+            else:
+                assert prior.date < current.date
             if prior.modality.value == "CT" and current.modality.value == "CT":
                 assert len(validated.slice_map[prior_id]) == current.slice_count

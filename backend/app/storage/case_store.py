@@ -47,6 +47,7 @@ class InternalStudy:
     image_size: tuple[int, int] | None = None
     slices_dir: str | None = None
     image_path: str | None = None
+    tcia_date_clamped: bool = False
 
 
 @dataclass(frozen=True)
@@ -119,6 +120,7 @@ def _parse_manifest(raw: dict[str, Any]) -> InternalCase:
     case_id = str(raw["case_id"])
     default_patient_key = str(raw.get("patient_key", ""))
     default_body_part = str(raw["body_part"]) if "body_part" in raw else "chest"
+    tcia_date_clamped = bool(raw.get("tcia_date_clamped", False))
 
     internal_studies: list[InternalStudy] = []
     for entry in raw.get("studies", []):
@@ -147,6 +149,7 @@ def _parse_manifest(raw: dict[str, Any]) -> InternalCase:
                 image_size=image_size,
                 slices_dir=entry.get("slices_dir"),
                 image_path=entry.get("image_path"),
+                tcia_date_clamped=bool(entry.get("tcia_date_clamped", tcia_date_clamped)),
             )
         )
 

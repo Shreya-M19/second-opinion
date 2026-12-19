@@ -10,3 +10,4 @@
 | 2026-12-19 | Align pitch deck claims (MedASR, 5->8 mm growth, two priors) to actual live build and TCIA data | Protects technical credibility under judge scrutiny; zero fabricated measurements or live-feature claims. |
 | 2026-12-19 | Omit literal word "Gemini" from About footer ("Built in Pune · Research prototype") | Enforces Brief §9 strict zero-match forbidden-word rule across every screen including /about. |
 | 2026-12-19 | Pin google-adk 2.17.1 SequentialAgent, ParallelAgent, and LoopAgent via InMemoryRunner | Uses verified ADK 2.17.1 workflow primitives with custom BaseAgent sub-agents and asyncio Future pause/resume for needs_choice. |
+| 2026-12-19 | Honor explicit tcia_date_clamped flag on LIDC-IDRI-0004 (DEMO-MX-01) without relabeling dates | TCIA anonymized both CR and CT StudyDate to 2000-01-01; preserves original dates while allowing xr_ct pairing on user-confirmed LIDC-IDRI-0004. |
