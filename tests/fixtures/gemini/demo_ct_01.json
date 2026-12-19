@@ -1,0 +1,134 @@
+{
+  "report_reader": {
+    "findings": [
+      {
+        "title": "Left lower lobe linear band",
+        "region": "left lower lobe",
+        "laterality": "left",
+        "status": "present",
+        "stated_size_mm": null,
+        "quote": "Stable linear opacity in the left lower lobe."
+      }
+    ]
+  },
+  "imaging_prior": {
+    "images": [
+      {
+        "image_id": "prior_slab_00",
+        "readable": true,
+        "quality_note": null,
+        "observations": [
+          {
+            "region": "right upper lobe",
+            "laterality": "right",
+            "description": "Small rounded solid nodule in the right upper lobe.",
+            "visibility": "clear"
+          }
+        ]
+      }
+    ]
+  },
+  "imaging_current": {
+    "images": [
+      {
+        "image_id": "current_slab_00",
+        "readable": true,
+        "quality_note": null,
+        "observations": [
+          {
+            "region": "right upper lobe",
+            "laterality": "right",
+            "description": "Rounded solid nodule in the right upper lobe.",
+            "visibility": "clear"
+          },
+          {
+            "region": "left upper lobe",
+            "laterality": "left",
+            "description": "New focal nodular opacity in the left upper lobe.",
+            "visibility": "clear"
+          }
+        ]
+      }
+    ]
+  },
+  "comparison": {
+    "candidates": [
+      {
+        "temp_id": "c1",
+        "title": "Left upper lobe nodule",
+        "region": "left upper lobe",
+        "laterality": "left",
+        "change_type": "new",
+        "detail": "New focal nodular opacity in the left upper lobe not present earlier.",
+        "evidence": [
+          { "study_role": "current", "image_id": "current_slab_00" }
+        ],
+        "measurement_id": null,
+        "basis": "image"
+      },
+      {
+        "temp_id": "c2",
+        "title": "Right upper lobe nodule",
+        "region": "right upper lobe",
+        "laterality": "right",
+        "change_type": "still_present",
+        "detail": "Right upper lobe nodule remains visible and increased on measurement.",
+        "evidence": [
+          { "study_role": "prior", "image_id": "prior_slab_00" },
+          { "study_role": "current", "image_id": "current_slab_00" }
+        ],
+        "measurement_id": "m1",
+        "basis": "image"
+      },
+      {
+        "temp_id": "c3",
+        "title": "Left lower lobe linear band",
+        "region": "left lower lobe",
+        "laterality": "left",
+        "change_type": "resolved",
+        "detail": "Earlier left lower lobe linear band is no longer seen.",
+        "evidence": [
+          { "study_role": "prior", "image_id": "prior_slab_00" },
+          { "study_role": "current", "image_id": "current_slab_00" }
+        ],
+        "measurement_id": null,
+        "basis": "both"
+      }
+    ],
+    "unmatched_notes": ["Faint apical haze could not be matched across scans."]
+  },
+  "verifier": {
+    "verdicts": [
+      { "temp_id": "c1", "verdict": "keep", "reason": null, "fix_hint": null },
+      { "temp_id": "c2", "verdict": "keep", "reason": null, "fix_hint": null },
+      { "temp_id": "c3", "verdict": "keep", "reason": null, "fix_hint": null }
+    ]
+  },
+  "drafter": {
+    "cards": [
+      {
+        "temp_id": "c1",
+        "title": "Left upper lobe nodule",
+        "detail": "New focal nodular opacity in the left upper lobe."
+      },
+      {
+        "temp_id": "c2",
+        "title": "Right upper lobe nodule",
+        "detail": "About 5.1 mm on the prior, about 8.5 mm now."
+      },
+      {
+        "temp_id": "c3",
+        "title": "Left lower lobe linear band",
+        "detail": "Previously described linear band is no longer seen."
+      }
+    ],
+    "held_back": [
+      {
+        "title": "Uncertain observation",
+        "reason": "Faint apical haze could not be matched across scans."
+      }
+    ],
+    "comparability_note": "Same scan type · slices matched",
+    "spoken_summary": "Three changes to review. New left upper lobe nodule, larger right upper lobe nodule, and resolved left lower lobe band."
+  }
+}
