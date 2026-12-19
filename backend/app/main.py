@@ -13,7 +13,7 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.agents import AdkComparisonPipeline, GenAiLlmGateway, LlmGateway
-from app.api import ask, auth, cases, reports, runs, stubs
+from app.api import ask, auth, cases, reports, runs, voice
 from app.api.limits import ASKS_PER_USER_PER_HOUR, RUNS_PER_USER_PER_HOUR, SlidingWindowLimiter
 from app.config import Settings, get_settings
 from app.imaging.providers.base import ImagingProvider
@@ -24,6 +24,7 @@ from app.runs import Pipeline, RunEngine, TestPipeline
 from app.schemas import ErrorResponse, FailureMessageKey, HealthResponse
 from app.storage.case_store import CaseStore
 from app.storage.db import Database, ReportUploader
+from app.voice import VoiceService
 
 logger = logging.getLogger(__name__)
 
@@ -74,6 +75,7 @@ def create_app(
     pipeline: Pipeline | None = None,
     llm_gateway: LlmGateway | None = None,
     imaging_provider: ImagingProvider | None = None,
+    voice_service: VoiceService | None = None,
     token_verifier: auth.TokenVerifier | None = None,
     report_uploader: ReportUploader | None = None,
     gcs_client: Any | None = None,
@@ -106,6 +108,7 @@ def create_app(
         report_uploader=report_uploader,
     )
     resolved_llm = llm_gateway or GenAiLlmGateway(cfg, resolved_db)
+    resolved_voice = voice_service or VoiceService(cfg, resolved_db)
     resolved_pipeline = pipeline or _build_default_pipeline(
         cfg, resolved_db, resolved_llm, imaging_provider, gcs_client
     )
@@ -135,6 +138,7 @@ def create_app(
     app.state.case_store = resolved_store
     app.state.db = resolved_db
     app.state.llm_gateway = resolved_llm
+    app.state.voice_service = resolved_voice
     app.state.run_engine = run_engine
     app.state.runs_limiter = SlidingWindowLimiter(RUNS_PER_USER_PER_HOUR)
     app.state.asks_limiter = SlidingWindowLimiter(ASKS_PER_USER_PER_HOUR)
@@ -186,7 +190,7 @@ def create_app(
     api.include_router(runs.router)
     api.include_router(reports.router)
     api.include_router(ask.router)
-    api.include_router(stubs.router)
+    api.include_router(voice.router)
 
     app.include_router(api)
     return app

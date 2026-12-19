@@ -218,8 +218,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Ask */
-        post: operations["ask_api_ask_post"];
+        /** Ask Endpoint */
+        post: operations["ask_endpoint_api_ask_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1023,7 +1023,7 @@ export interface operations {
             };
         };
     };
-    ask_api_ask_post: {
+    ask_endpoint_api_ask_post: {
         parameters: {
             query?: never;
             header?: never;

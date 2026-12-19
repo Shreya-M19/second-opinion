@@ -537,8 +537,8 @@
         "tags": [
           "ask"
         ],
-        "summary": "Ask",
-        "operationId": "ask_api_ask_post",
+        "summary": "Ask Endpoint",
+        "operationId": "ask_endpoint_api_ask_post",
         "requestBody": {
           "content": {
             "application/json": {

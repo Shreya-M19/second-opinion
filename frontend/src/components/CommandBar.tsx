@@ -1,8 +1,8 @@
 import { useRef, type FormEvent } from "react";
 import { api } from "../api";
 import { useWorkspaceStore } from "../store/useWorkspaceStore";
-import { encodePcmToWav } from "../utils/audio";
 import { MIC_ERRORS } from "../utils/copy";
+import { startWavRecorder, type BrowserWavRecorder } from "../voice/recorder";
 
 export function CommandBar() {
   const askInput = useWorkspaceStore((s) => s.askInput);
@@ -22,88 +22,50 @@ export function CommandBar() {
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
-  const recordTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const mediaStreamRef = useRef<MediaStream | null>(null);
-  const recorderRef = useRef<MediaRecorder | null>(null);
-  const chunksRef = useRef<Blob[]>([]);
+  const wavRecorderRef = useRef<BrowserWavRecorder | null>(null);
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
     void submitAsk();
   };
 
-  const stopRecording = () => {
-    if (recordTimerRef.current) {
-      clearTimeout(recordTimerRef.current);
-      recordTimerRef.current = null;
-    }
-    if (recorderRef.current && recorderRef.current.state !== "inactive") {
-      recorderRef.current.stop();
-    }
-    if (mediaStreamRef.current) {
-      mediaStreamRef.current.getTracks().forEach((track) => track.stop());
-      mediaStreamRef.current = null;
-    }
+  const handleTranscribedBlob = async (wavBlob: Blob) => {
     setRecording(false);
+    wavRecorderRef.current = null;
+    try {
+      const transcript = await api.transcribeVoice(wavBlob);
+      if (transcript.text.trim()) {
+        setAskInput(transcript.text.trim());
+        inputRef.current?.focus();
+        setStatusMessage("Voice question ready. Review and press Ask.");
+      }
+    } catch {
+      setStatusMessage(MIC_ERRORS.failed);
+    }
   };
 
   const handleSpeakClick = async () => {
-    if (isRecording) {
-      stopRecording();
-      return;
-    }
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      setStatusMessage(MIC_ERRORS.unsupported);
+    if (isRecording && wavRecorderRef.current) {
+      const active = wavRecorderRef.current;
+      wavRecorderRef.current = null;
+      const wavBlob = await active.stop();
+      await handleTranscribedBlob(wavBlob);
       return;
     }
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      mediaStreamRef.current = stream;
-      chunksRef.current = [];
-      const recorder = new MediaRecorder(stream);
-      recorderRef.current = recorder;
-
-      recorder.ondataavailable = (ev) => {
-        if (ev.data.size > 0) chunksRef.current.push(ev.data);
-      };
-
-      recorder.onstop = () => {
-        void (async () => {
-          try {
-            const rawBlob = new Blob(chunksRef.current, { type: recorder.mimeType || "audio/webm" });
-            let wavBlob: Blob = rawBlob;
-            if (typeof AudioContext !== "undefined" && typeof rawBlob.arrayBuffer === "function") {
-              try {
-                const arrayBuf = await rawBlob.arrayBuffer();
-                const ctx = new AudioContext({ sampleRate: 16000 });
-                const decoded = await ctx.decodeAudioData(arrayBuf.slice(0));
-                wavBlob = encodePcmToWav(decoded.getChannelData(0), decoded.sampleRate);
-                await ctx.close();
-              } catch {
-                wavBlob = rawBlob;
-              }
-            }
-            const transcript = await api.transcribeVoice(wavBlob);
-            if (transcript.text.trim()) {
-              setAskInput(transcript.text.trim());
-              inputRef.current?.focus();
-              setStatusMessage("Voice question ready. Review and press Ask.");
-            }
-          } catch {
-            setStatusMessage(MIC_ERRORS.failed);
-          }
-        })();
-      };
-
-      recorder.start();
+      const rec = await startWavRecorder((autoBlob) => {
+        void handleTranscribedBlob(autoBlob);
+      }, 15000);
+      wavRecorderRef.current = rec;
       setRecording(true);
       setStatusMessage("Listening…");
-      recordTimerRef.current = setTimeout(() => {
-        stopRecording();
-      }, 15000);
-    } catch {
+    } catch (err) {
       setRecording(false);
-      setStatusMessage(MIC_ERRORS.denied);
+      if (err instanceof Error && err.message === "UNSUPPORTED") {
+        setStatusMessage(MIC_ERRORS.unsupported);
+      } else {
+        setStatusMessage(MIC_ERRORS.denied);
+      }
     }
   };
 
