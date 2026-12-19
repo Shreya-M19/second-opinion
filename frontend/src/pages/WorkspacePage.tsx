@@ -6,7 +6,7 @@ import { ScanViewer } from "../components/ScanViewer";
 import { StepBar } from "../components/StepBar";
 import { TopBar } from "../components/TopBar";
 import { canSaveReview, useWorkspaceStore } from "../store/useWorkspaceStore";
-import { formatModalityLabel, formatStudyDate } from "../utils/copy";
+import { formatModalityLabel, formatStudyDate, SHORTCUTS_LIST } from "../utils/copy";
 import { downloadReportPdf } from "../utils/pdf";
 
 export function WorkspacePage() {
@@ -22,6 +22,7 @@ export function WorkspacePage() {
   const savedReport = useWorkspaceStore((s) => s.savedReport);
   const leftRailCollapsed = useWorkspaceStore((s) => s.leftRailCollapsed);
   const previewOpen = useWorkspaceStore((s) => s.previewOpen);
+  const shortcutsOpen = useWorkspaceStore((s) => s.shortcutsOpen);
   const statusMessage = useWorkspaceStore((s) => s.statusMessage);
 
   const loadCases = useWorkspaceStore((s) => s.loadCases);
@@ -31,6 +32,7 @@ export function WorkspacePage() {
   const saveReport = useWorkspaceStore((s) => s.saveReport);
   const toggleLeftRail = useWorkspaceStore((s) => s.toggleLeftRail);
   const setPreviewOpen = useWorkspaceStore((s) => s.setPreviewOpen);
+  const setShortcutsOpen = useWorkspaceStore((s) => s.setShortcutsOpen);
   const setStatusMessage = useWorkspaceStore((s) => s.setStatusMessage);
   const cleanupSubscriptions = useWorkspaceStore((s) => s.cleanupSubscriptions);
 
@@ -38,6 +40,7 @@ export function WorkspacePage() {
   const setWindowPreset = useWorkspaceStore((s) => s.setWindowPreset);
   const zoomIn = useWorkspaceStore((s) => s.zoomIn);
   const zoomOut = useWorkspaceStore((s) => s.zoomOut);
+  const toggleInvert = useWorkspaceStore((s) => s.toggleInvert);
   const resetViewer = useWorkspaceStore((s) => s.resetViewer);
   const toggleMarks = useWorkspaceStore((s) => s.toggleMarks);
   const toggleCurrentOnly = useWorkspaceStore((s) => s.toggleCurrentOnly);
@@ -101,6 +104,16 @@ export function WorkspacePage() {
         case "L":
           toggleCurrentOnly();
           break;
+        case "i":
+        case "I":
+          toggleInvert();
+          break;
+        case "?":
+          setShortcutsOpen(true);
+          break;
+        case "Escape":
+          setShortcutsOpen(false);
+          break;
         default:
           break;
       }
@@ -113,9 +126,11 @@ export function WorkspacePage() {
     setWindowPreset,
     zoomIn,
     zoomOut,
+    toggleInvert,
     resetViewer,
     toggleMarks,
     toggleCurrentOnly,
+    setShortcutsOpen,
   ]);
 
   const currentStudy = selectedCase?.studies.find(
@@ -217,8 +232,11 @@ export function WorkspacePage() {
                       Follow-up
                     </span>
                   </div>
-                  <div className="text-[11px] text-dark-muted">
-                    {formatStudyDate(currentStudy.date)}
+                  <div className="flex items-center justify-between text-[11px] text-dark-muted">
+                    <span>{formatStudyDate(currentStudy.date)}</span>
+                    <span>
+                      {currentStudy.slice_count ? `${currentStudy.slice_count} slices` : "Single view"}
+                    </span>
                   </div>
                 </div>
               </div>
@@ -248,8 +266,11 @@ export function WorkspacePage() {
                         <div className="text-xs font-bold text-dark-text">
                           {formatModalityLabel(prior.modality)}
                         </div>
-                        <div className="text-[11px] text-dark-muted">
-                          {formatStudyDate(prior.date)}
+                        <div className="flex items-center justify-between text-[11px] text-dark-muted">
+                          <span>{formatStudyDate(prior.date)}</span>
+                          <span>
+                            {prior.slice_count ? `${prior.slice_count} slices` : "Single view"}
+                          </span>
                         </div>
                       </button>
                     );
@@ -348,6 +369,45 @@ export function WorkspacePage() {
           onClose={() => setPreviewOpen(false)}
           onDownloaded={(filename) => setStatusMessage(`Downloaded ${filename}.`)}
         />
+      )}
+
+      {shortcutsOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="shortcuts-title"
+          onClick={() => setShortcutsOpen(false)}
+        >
+          <div
+            className="w-full max-w-md rounded-lg bg-dark-surface border border-dark-border p-5 space-y-4 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <h2 id="shortcuts-title" className="text-sm font-bold text-dark-text">
+                Viewer controls & shortcuts
+              </h2>
+              <button
+                type="button"
+                onClick={() => setShortcutsOpen(false)}
+                aria-label="Close shortcuts"
+                className="text-dark-muted hover:text-dark-text text-lg leading-none px-1"
+              >
+                ×
+              </button>
+            </div>
+            <dl className="divide-y divide-dark-border text-xs">
+              {SHORTCUTS_LIST.map((item) => (
+                <div key={item.key} className="py-2 flex items-center justify-between gap-4">
+                  <dt className="text-dark-muted">{item.action}</dt>
+                  <dd className="px-2 py-0.5 rounded bg-dark-surface-2 border border-dark-border text-dark-text font-medium whitespace-nowrap">
+                    {item.key}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </div>
       )}
     </div>
   );

@@ -41,8 +41,14 @@ def _is_retryable_exc(exc: Exception) -> bool:
     code = getattr(exc, "code", None) or getattr(exc, "status_code", None)
     if isinstance(code, int) and (code == 429 or 500 <= code < 600):
         return True
+    name = type(exc).__name__.lower()
+    if any(tok in name for tok in ("connect", "timeout", "protocol", "network", "ssl")):
+        return True
     msg = str(exc).lower()
-    return "429" in msg or "rate limit" in msg or "503" in msg or "unavailable" in msg
+    return any(
+        tok in msg
+        for tok in ("429", "rate limit", "503", "unavailable", "eof", "connection", "timed out")
+    )
 
 
 class LlmGateway(ABC):
@@ -108,18 +114,23 @@ class GenAiLlmGateway(LlmGateway):
         )
 
         last_exc: Exception | None = None
-        for attempt in range(2):
+        for attempt in range(3):
             t0 = time.monotonic()
             try:
-                response = await asyncio.wait_for(
-                    asyncio.to_thread(
+                if hasattr(client, "aio") and hasattr(client.aio, "models"):
+                    coro = client.aio.models.generate_content(
+                        model=model_id,
+                        contents=contents,
+                        config=config,
+                    )
+                else:
+                    coro = asyncio.to_thread(
                         client.models.generate_content,
                         model=model_id,
                         contents=contents,
                         config=config,
-                    ),
-                    timeout=self._timeout_s,
-                )
+                    )
+                response = await asyncio.wait_for(coro, timeout=self._timeout_s)
                 latency_ms = int((time.monotonic() - t0) * 1000)
                 usage = getattr(response, "usage_metadata", None)
                 in_tok = int(getattr(usage, "prompt_token_count", 0) or 0)
@@ -131,9 +142,21 @@ class GenAiLlmGateway(LlmGateway):
                 break
             except Exception as exc:
                 last_exc = exc
-                if attempt == 0 and _is_retryable_exc(exc):
-                    await asyncio.sleep(0.6 + random.uniform(0.0, 0.4))
+                if attempt < 2 and _is_retryable_exc(exc):
+                    logger.warning(
+                        "Retryable LLM error on model=%s attempt=%d (%s); retrying",
+                        model_id,
+                        attempt + 1,
+                        type(exc).__name__,
+                    )
+                    await asyncio.sleep(1.2 * (attempt + 1) + random.uniform(0.1, 0.8))
                     continue
+                logger.warning(
+                    "LLM call failed on model=%s: %s: %s",
+                    model_id,
+                    type(exc).__name__,
+                    str(exc)[:200],
+                )
                 break
 
         raise ProviderUnavailableError(f"LLM call failed ({type(last_exc).__name__})") from last_exc

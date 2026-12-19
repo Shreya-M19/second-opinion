@@ -12,6 +12,7 @@ export function TopBar({ caseTitle }: TopBarProps) {
   const navigate = useNavigate();
   const user = useWorkspaceStore((s) => s.user);
   const signOut = useWorkspaceStore((s) => s.signOut);
+  const setShortcutsOpen = useWorkspaceStore((s) => s.setShortcutsOpen);
 
   const handleSignOut = async () => {
     await signOut();
@@ -57,7 +58,18 @@ export function TopBar({ caseTitle }: TopBarProps) {
         </Link>
       </nav>
 
-      <div className="flex items-center gap-3 shrink-0">
+      <div className="flex items-center gap-2.5 shrink-0">
+        {location.pathname === "/" && (
+          <button
+            type="button"
+            onClick={() => setShortcutsOpen(true)}
+            aria-label="Keyboard shortcuts"
+            title="Keyboard shortcuts (?)"
+            className="w-7 h-7 rounded-full border border-dark-border bg-dark-surface-2 text-dark-muted hover:text-dark-text text-xs font-bold flex items-center justify-center transition-colors"
+          >
+            ?
+          </button>
+        )}
         {user ? (
           <>
             <div className="flex items-center gap-2">

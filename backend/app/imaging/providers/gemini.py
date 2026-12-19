@@ -19,8 +19,15 @@ class GeminiImagingProvider(ImagingProvider):
 
     provider_name = "gemini"
 
-    def __init__(self, llm: LlmGateway) -> None:
+    def __init__(self, llm: LlmGateway, max_concurrent: int = MAX_CONCURRENT_REQUESTS) -> None:
         self._llm = llm
+        self._max_concurrent = max_concurrent
+        self._semaphore: asyncio.Semaphore | None = None
+
+    def _get_semaphore(self) -> asyncio.Semaphore:
+        if self._semaphore is None:
+            self._semaphore = asyncio.Semaphore(self._max_concurrent)
+        return self._semaphore
 
     async def _read_batch(
         self,
@@ -88,7 +95,7 @@ class GeminiImagingProvider(ImagingProvider):
         if not images:
             return []
 
-        semaphore = asyncio.Semaphore(MAX_CONCURRENT_REQUESTS)
+        semaphore = self._get_semaphore()
         batches = [
             images[i : i + MAX_IMAGES_PER_BATCH]
             for i in range(0, len(images), MAX_IMAGES_PER_BATCH)

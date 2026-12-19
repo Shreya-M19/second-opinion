@@ -270,7 +270,9 @@ export const WINDOW_CSS_FILTERS: Record<"lung" | "soft", string> = {
 export const SHORTCUTS_LIST = [
   { key: "↑ / ↓ or J / K", action: "Step slice" },
   { key: "1 / 2", action: "Lung / Soft tissue window" },
+  { key: "I", action: "Invert greyscale" },
   { key: "+ / −", action: "Zoom in / out" },
+  { key: "Drag image", action: "Pan both viewports" },
   { key: "0", action: "Reset view" },
   { key: "M", action: "Toggle marks" },
   { key: "L", action: "Toggle side-by-side / current only" },

@@ -1,4 +1,4 @@
-import { useEffect, type WheelEvent } from "react";
+import { useEffect, useRef, useState, type PointerEvent, type WheelEvent } from "react";
 import { api } from "../api";
 import type { EvidenceRef, Finding } from "../api/types";
 import { useWorkspaceStore } from "../store/useWorkspaceStore";
@@ -22,9 +22,13 @@ interface ViewportProps {
   imageUrl: string | null;
   windowPreset: "lung" | "soft";
   zoom: number;
+  panX: number;
+  panY: number;
+  invert: boolean;
   showMarks: boolean;
   marks: Array<{ finding: Finding; letter: string; ref: EvidenceRef; isActive: boolean }>;
   onWheel: (e: WheelEvent<HTMLDivElement>) => void;
+  onPanDelta: (dx: number, dy: number) => void;
 }
 
 function Viewport({
@@ -37,46 +41,121 @@ function Viewport({
   imageUrl,
   windowPreset,
   zoom,
+  panX,
+  panY,
+  invert,
   showMarks,
   marks,
   onWheel,
+  onPanDelta,
 }: ViewportProps) {
   const isCurrent = role === "current";
   const isXr = modality === "XR";
-  const borderClass = isCurrent ? "border-google-blue" : "border-dark-border";
+  const borderClass = isCurrent
+    ? "border-google-blue shadow-[0_0_0_1px_rgba(66,133,244,0.28)]"
+    : "border-dark-border";
+
+  const dragRef = useRef<{ active: boolean; lastX: number; lastY: number }>({
+    active: false,
+    lastX: 0,
+    lastY: 0,
+  });
+  const [dragging, setDragging] = useState(false);
+
+  const handlePointerDown = (e: PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0) return;
+    dragRef.current = { active: true, lastX: e.clientX, lastY: e.clientY };
+    setDragging(true);
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+  };
+
+  const handlePointerMove = (e: PointerEvent<HTMLDivElement>) => {
+    if (!dragRef.current.active) return;
+    const dx = e.clientX - dragRef.current.lastX;
+    const dy = e.clientY - dragRef.current.lastY;
+    dragRef.current.lastX = e.clientX;
+    dragRef.current.lastY = e.clientY;
+    if (dx !== 0 || dy !== 0) {
+      onPanDelta(dx, dy);
+    }
+  };
+
+  const handlePointerUp = (e: PointerEvent<HTMLDivElement>) => {
+    if (!dragRef.current.active) return;
+    dragRef.current.active = false;
+    setDragging(false);
+    e.currentTarget.releasePointerCapture?.(e.pointerId);
+  };
+
+  const baseFilter = isXr ? "" : WINDOW_CSS_FILTERS[windowPreset];
+  const combinedFilter = [baseFilter, invert ? "invert(1)" : ""].filter(Boolean).join(" ") || undefined;
 
   return (
     <div
       onWheel={onWheel}
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={handlePointerUp}
+      onPointerCancel={handlePointerUp}
       data-testid={`viewport-${role}`}
-      className={`relative flex-1 min-w-0 min-h-0 rounded-md overflow-hidden border-2 bg-black select-none flex items-center justify-center ${borderClass}`}
+      className={`relative flex-1 min-w-0 min-h-0 rounded-md overflow-hidden border-2 bg-black select-none flex items-center justify-center ${borderClass} ${
+        dragging ? "cursor-grabbing" : "cursor-grab"
+      }`}
     >
+      {/* Radiological anatomical orientation markers (Patient Right = viewer left) */}
+      <span
+        aria-hidden="true"
+        className="absolute left-2.5 top-1/2 -translate-y-1/2 z-10 pointer-events-none text-[11px] font-bold text-white/35 tracking-widest"
+      >
+        R
+      </span>
+      <span
+        aria-hidden="true"
+        className="absolute right-2.5 top-1/2 -translate-y-1/2 z-10 pointer-events-none text-[11px] font-bold text-white/35 tracking-widest"
+      >
+        L
+      </span>
+      {!isXr && (
+        <>
+          <span
+            aria-hidden="true"
+            className="absolute top-2 left-1/2 -translate-x-1/2 z-10 pointer-events-none text-[10px] font-bold text-white/30 tracking-widest"
+          >
+            A
+          </span>
+          <span
+            aria-hidden="true"
+            className="absolute bottom-2 left-1/2 -translate-x-1/2 z-10 pointer-events-none text-[10px] font-bold text-white/30 tracking-widest"
+          >
+            P
+          </span>
+        </>
+      )}
+
       {/* Corner overlays: top-left tag, modality, date */}
-      <div className="absolute top-2.5 left-2.5 z-10 flex flex-col gap-0.5 pointer-events-none">
-        <span
-          className={`inline-flex w-fit items-center px-2 py-0.5 rounded text-[11px] font-bold tracking-wide uppercase ${
-            isCurrent
-              ? "bg-google-blue text-white"
-              : "bg-dark-surface/90 text-dark-text border border-dark-border"
-          }`}
-        >
-          {isCurrent ? "CURRENT" : "PRIOR"}
-        </span>
-        {modality && (
-          <span className="text-[11px] text-white/90 font-medium drop-shadow">
-            {formatModalityLabel(modality)}
+      <div className="absolute top-2.5 left-2.5 z-10 flex flex-col gap-0.5 pointer-events-none bg-black/55 backdrop-blur-sm px-2 py-1.5 rounded border border-white/10">
+        <div className="flex items-center gap-1.5">
+          <span
+            className={`inline-flex w-fit items-center px-1.5 py-0.5 rounded text-[10px] font-bold tracking-wider uppercase ${
+              isCurrent
+                ? "bg-google-blue text-white"
+                : "bg-dark-surface text-dark-text border border-dark-border"
+            }`}
+          >
+            {isCurrent ? "CURRENT" : "PRIOR"}
           </span>
-        )}
-        {date && (
-          <span className="text-[11px] text-white/75 drop-shadow">
-            {formatStudyDate(date)}
-          </span>
-        )}
+          {modality && (
+            <span className="text-[11px] text-white/95 font-medium">
+              {formatModalityLabel(modality)}
+            </span>
+          )}
+        </div>
+        {date && <span className="text-[11px] text-white/70 tabular-nums">{formatStudyDate(date)}</span>}
       </div>
 
       {/* Corner overlay: top-right window readout (for CT) */}
       {!isXr && modality && (
-        <div className="absolute top-2.5 right-2.5 z-10 pointer-events-none px-2 py-0.5 rounded bg-black/70 text-[11px] text-white/80 border border-white/10">
+        <div className="absolute top-2.5 right-2.5 z-10 pointer-events-none px-2 py-1 rounded bg-black/70 text-[11px] text-white/80 border border-white/10 tabular-nums">
           {formatWindowLabel(windowPreset)}
         </div>
       )}
@@ -84,18 +163,19 @@ function Viewport({
       {/* Image surface */}
       {studyId && imageUrl ? (
         <div
-          className="relative w-full h-full flex items-center justify-center transition-transform duration-150 ease-out"
-          style={{ transform: `scale(${zoom})` }}
+          className="relative w-full h-full flex items-center justify-center"
+          style={{
+            transform: `translate(${panX}px, ${panY}px) scale(${zoom})`,
+            transition: dragging ? "none" : "transform 120ms ease-out",
+          }}
         >
           <div className="relative max-w-full max-h-full aspect-square h-full flex items-center justify-center">
             <img
               src={imageUrl}
-              alt={`${isCurrent ? "Current" : "Prior"} ${formatModalityLabel(modality ?? "CT")} study placeholder`}
+              alt={`${isCurrent ? "Current" : "Prior"} ${formatModalityLabel(modality ?? "CT")} scan`}
               draggable={false}
-              className="w-full h-full object-contain"
-              style={{
-                filter: isXr ? undefined : WINDOW_CSS_FILTERS[windowPreset],
-              }}
+              className="w-full h-full object-contain pointer-events-none"
+              style={{ filter: combinedFilter }}
             />
 
             {/* Dashed evidence marks */}
@@ -113,12 +193,12 @@ function Viewport({
                   >
                     <div
                       className={`rounded-full border-2 border-dashed transition-all ${
-                        isActive ? "w-14 h-14 shadow-lg" : "w-10 h-10 opacity-85"
+                        isActive ? "w-14 h-14 shadow-lg ring-2 ring-white/20" : "w-10 h-10 opacity-85"
                       }`}
                       style={{ borderColor: meta.markStroke }}
                     />
                     <span
-                      className="absolute -top-2.5 -right-2.5 w-5 h-5 rounded-full text-[10px] font-bold flex items-center justify-center border border-black"
+                      className="absolute -top-2.5 -right-2.5 w-5 h-5 rounded-full text-[10px] font-bold flex items-center justify-center border border-black shadow"
                       style={{
                         backgroundColor: meta.markStroke,
                         color: meta.tone === "yellow" ? "#202124" : "#FFFFFF",
@@ -132,13 +212,11 @@ function Viewport({
           </div>
         </div>
       ) : (
-        <div className="text-sm text-dark-muted px-4 text-center">
-          No study selected
-        </div>
+        <div className="text-sm text-dark-muted px-4 text-center">No study selected</div>
       )}
 
       {/* Corner overlay: bottom-left slice / view */}
-      <div className="absolute bottom-2.5 left-2.5 z-10 pointer-events-none px-2 py-0.5 rounded bg-black/75 text-[11px] text-white/90 border border-white/10">
+      <div className="absolute bottom-2.5 left-2.5 z-10 pointer-events-none px-2 py-0.5 rounded bg-black/75 text-[11px] text-white/90 border border-white/10 tabular-nums">
         {isXr
           ? "Single view"
           : sliceCount && sliceCount > 0
@@ -147,7 +225,7 @@ function Viewport({
       </div>
 
       {/* Corner overlay: bottom-right zoom */}
-      <div className="absolute bottom-2.5 right-2.5 z-10 pointer-events-none px-2 py-0.5 rounded bg-black/75 text-[11px] text-white/75 border border-white/10">
+      <div className="absolute bottom-2.5 right-2.5 z-10 pointer-events-none px-2 py-0.5 rounded bg-black/75 text-[11px] text-white/75 border border-white/10 tabular-nums">
         {Math.round(zoom * 100)}%
       </div>
     </div>
@@ -161,6 +239,9 @@ export function ScanViewer() {
   const priorSlice = useWorkspaceStore((s) => s.priorSlice);
   const windowPreset = useWorkspaceStore((s) => s.windowPreset);
   const zoom = useWorkspaceStore((s) => s.zoom);
+  const panX = useWorkspaceStore((s) => s.panX);
+  const panY = useWorkspaceStore((s) => s.panY);
+  const invert = useWorkspaceStore((s) => s.invert);
   const showMarks = useWorkspaceStore((s) => s.showMarks);
   const currentOnly = useWorkspaceStore((s) => s.currentOnly);
   const result = useWorkspaceStore((s) => s.result);
@@ -172,9 +253,12 @@ export function ScanViewer() {
   const setWindowPreset = useWorkspaceStore((s) => s.setWindowPreset);
   const zoomIn = useWorkspaceStore((s) => s.zoomIn);
   const zoomOut = useWorkspaceStore((s) => s.zoomOut);
+  const panBy = useWorkspaceStore((s) => s.panBy);
+  const toggleInvert = useWorkspaceStore((s) => s.toggleInvert);
   const resetViewer = useWorkspaceStore((s) => s.resetViewer);
   const toggleMarks = useWorkspaceStore((s) => s.toggleMarks);
   const toggleCurrentOnly = useWorkspaceStore((s) => s.toggleCurrentOnly);
+  const focusFinding = useWorkspaceStore((s) => s.focusFinding);
 
   const currentStudy = selectedCase?.studies.find((s) => s.study_id === selectedCase.current_study_id);
   const priorStudy = selectedCase?.studies.find((s) => s.study_id === selectedPriorId);
@@ -270,6 +354,18 @@ export function ScanViewer() {
           >
             Soft tissue
           </button>
+          <button
+            type="button"
+            onClick={toggleInvert}
+            aria-pressed={invert}
+            className={`px-2.5 py-1 rounded text-xs font-medium transition-colors whitespace-nowrap ${
+              invert
+                ? "bg-dark-surface-2 text-[#8AB4F8] border border-google-blue/60"
+                : "bg-dark-surface-2 text-dark-muted hover:text-dark-text border border-dark-border"
+            }`}
+          >
+            Invert
+          </button>
         </div>
 
         <div className="flex items-center gap-1.5" role="group" aria-label="Zoom and layout controls">
@@ -355,9 +451,13 @@ export function ScanViewer() {
             imageUrl={priorUrl}
             windowPreset={windowPreset}
             zoom={zoom}
+            panX={panX}
+            panY={panY}
+            invert={invert}
             showMarks={canShowMarks}
             marks={priorMarks}
             onWheel={handleWheel}
+            onPanDelta={panBy}
           />
         )}
         <Viewport
@@ -370,14 +470,39 @@ export function ScanViewer() {
           imageUrl={currentUrl}
           windowPreset={windowPreset}
           zoom={zoom}
+          panX={panX}
+          panY={panY}
+          invert={invert}
           showMarks={canShowMarks}
           marks={currentMarks}
           onWheel={handleWheel}
+          onPanDelta={panBy}
         />
       </div>
 
-      {/* Single linked slice slider */}
-      <div className="shrink-0 px-4 py-2 bg-dark-surface/80 border-t border-dark-border flex items-center gap-3">
+      {/* Single linked slice slider + quick finding jump pills */}
+      <div className="shrink-0 px-4 py-2 bg-dark-surface/90 border-t border-dark-border flex items-center gap-3">
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => stepSlice(-1)}
+            disabled={!currentStudy || currentSlice <= 0}
+            aria-label="Previous slice"
+            className="w-6 h-6 rounded bg-dark-surface-2 border border-dark-border text-dark-muted hover:text-dark-text disabled:opacity-35 text-xs flex items-center justify-center"
+          >
+            ‹
+          </button>
+          <button
+            type="button"
+            onClick={() => stepSlice(1)}
+            disabled={!currentStudy || currentSlice >= maxSliceIndex}
+            aria-label="Next slice"
+            className="w-6 h-6 rounded bg-dark-surface-2 border border-dark-border text-dark-muted hover:text-dark-text disabled:opacity-35 text-xs flex items-center justify-center"
+          >
+            ›
+          </button>
+        </div>
+
         <label htmlFor="linked-slice-slider" className="text-xs text-dark-muted whitespace-nowrap">
           {isCrossModality ? "Current slice" : "Linked slice"}
         </label>
@@ -392,9 +517,37 @@ export function ScanViewer() {
           className="so-slider flex-1"
           aria-label={isCrossModality ? "Current CT slice" : "Linked prior and current slice"}
         />
-        <span className="text-xs text-dark-text font-medium tabular-nums min-w-[58px] text-right">
+        <span className="text-xs text-dark-text font-medium tabular-nums min-w-[64px] text-right">
           {currentSlice + 1} / {sliceCount}
         </span>
+
+        {result && result.findings.length > 0 && (
+          <div className="hidden xl:flex items-center gap-1 pl-2 border-l border-dark-border">
+            <span className="text-[11px] text-dark-muted mr-0.5">Findings:</span>
+            {result.findings.map((f, idx) => {
+              const letter = findingLetter(idx);
+              const meta = CHANGE_META[f.change_type];
+              const active = f.finding_id === activeFindingId;
+              return (
+                <button
+                  key={f.finding_id}
+                  type="button"
+                  onClick={() => focusFinding(f.finding_id)}
+                  title={`${letter}: ${f.title}`}
+                  className={`w-5 h-5 rounded-full text-[10px] font-bold flex items-center justify-center transition-transform ${
+                    active ? "scale-110 ring-2 ring-white" : "opacity-80 hover:opacity-100"
+                  }`}
+                  style={{
+                    backgroundColor: meta.markStroke,
+                    color: meta.tone === "yellow" ? "#202124" : "#FFFFFF",
+                  }}
+                >
+                  {letter}
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
     </div>
   );

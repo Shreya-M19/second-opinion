@@ -264,13 +264,28 @@ export function ChangesPanel() {
             {/* Review State */}
             {runStatus === "review" && result && (
               <div className="space-y-3" data-testid="review-panel">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="inline-flex items-center px-2 py-0.5 rounded bg-status-warning/20 text-[#FDD663] border border-status-warning/40 text-[11px] font-medium">
-                    {AI_DRAFT_LABEL}
-                  </span>
-                  <span className="text-[11px] text-dark-muted tabular-nums">
-                    {decidedCount}/{result.findings.length} decided · {result.held_back.length} held back
-                  </span>
+                <div className="space-y-1.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="inline-flex items-center px-2 py-0.5 rounded bg-status-warning/20 text-[#FDD663] border border-status-warning/40 text-[11px] font-medium">
+                      {AI_DRAFT_LABEL}
+                    </span>
+                    <span className="text-[11px] text-dark-muted tabular-nums">
+                      {decidedCount}/{result.findings.length} reviewed · {result.held_back.length} held back
+                    </span>
+                  </div>
+                  {result.findings.length > 0 && (
+                    <div
+                      className="h-1.5 w-full rounded-full bg-dark-bg overflow-hidden border border-dark-border"
+                      aria-hidden="true"
+                    >
+                      <div
+                        className="h-full bg-google-green transition-all duration-200"
+                        style={{
+                          width: `${Math.round((decidedCount / result.findings.length) * 100)}%`,
+                        }}
+                      />
+                    </div>
+                  )}
                 </div>
 
                 {result.findings.map((finding, idx) => {
@@ -383,14 +398,18 @@ export function ChangesPanel() {
                         </div>
                       )}
 
-                      <div className="flex items-center justify-between gap-2 pt-1 border-t border-dark-border/60">
+                      <div className="text-[11px] text-dark-muted flex items-center justify-between gap-2">
+                        <span className="truncate">{formatEvidenceSummary(finding.evidence)}</span>
                         <button
                           type="button"
                           onClick={() => focusFinding(finding.finding_id)}
-                          className="text-[11px] font-medium text-[#8AB4F8] hover:underline whitespace-nowrap"
+                          className="text-[11px] font-medium text-[#8AB4F8] hover:underline whitespace-nowrap shrink-0"
                         >
                           Show on scan
                         </button>
+                      </div>
+
+                      <div className="flex items-center justify-end gap-2 pt-1.5 border-t border-dark-border/60">
 
                         <div
                           className="flex items-center gap-1"

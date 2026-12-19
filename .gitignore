@@ -15,7 +15,10 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 *.db
+*.db-*
 *.sqlite3
+backend/data/
+docs/progress/
 
 # Node / Frontend
 node_modules/

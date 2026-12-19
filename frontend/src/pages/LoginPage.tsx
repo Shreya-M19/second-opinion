@@ -31,6 +31,10 @@ export function LoginPage() {
   }
 
   const isLive = getApiMode() === "live";
+  const hasGoogleSso =
+    isLive &&
+    Boolean(import.meta.env.VITE_FIREBASE_API_KEY) &&
+    !String(import.meta.env.VITE_FIREBASE_API_KEY).startsWith("REPLACE_WITH_");
   const showDemoButton = isDemoModeEnabled();
 
   const handleSubmit = async (e: FormEvent) => {
@@ -220,9 +224,9 @@ export function LoginPage() {
             </button>
           </form>
 
-          {(isLive || showDemoButton) && (
+          {(hasGoogleSso || showDemoButton) && (
             <div className="space-y-2.5 pt-2 border-t border-light-border dark:border-dark-border">
-              {isLive && (
+              {hasGoogleSso && (
                 <button
                   type="button"
                   onClick={() => void handleGoogle()}

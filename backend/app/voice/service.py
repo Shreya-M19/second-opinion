@@ -135,15 +135,20 @@ class VoiceService:
 
         t0 = time.monotonic()
         try:
-            response = await asyncio.wait_for(
-                asyncio.to_thread(
+            if hasattr(client, "aio") and hasattr(client.aio, "models"):
+                coro = client.aio.models.generate_content(
+                    model=model_id,
+                    contents=contents,
+                    config=config,
+                )
+            else:
+                coro = asyncio.to_thread(
                     client.models.generate_content,
                     model=model_id,
                     contents=contents,
                     config=config,
-                ),
-                timeout=self._timeout_s,
-            )
+                )
+            response = await asyncio.wait_for(coro, timeout=self._timeout_s)
         except Exception as exc:
             raise ProviderUnavailableError("STT call failed") from exc
 
@@ -207,15 +212,20 @@ class VoiceService:
 
         t0 = time.monotonic()
         try:
-            response = await asyncio.wait_for(
-                asyncio.to_thread(
+            if hasattr(client, "aio") and hasattr(client.aio, "models"):
+                coro = client.aio.models.generate_content(
+                    model=model_id,
+                    contents=rendered_prompt,
+                    config=config,
+                )
+            else:
+                coro = asyncio.to_thread(
                     client.models.generate_content,
                     model=model_id,
                     contents=rendered_prompt,
                     config=config,
-                ),
-                timeout=self._timeout_s,
-            )
+                )
+            response = await asyncio.wait_for(coro, timeout=self._timeout_s)
         except Exception as exc:
             raise ProviderUnavailableError("TTS call failed") from exc
 

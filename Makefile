@@ -17,7 +17,7 @@ test:
 	cd frontend && npm run test
 
 lint:
-	cd backend && $(UV) run ruff check app ../tests ../colab ../scripts ../datasets/scripts
+	cd backend && $(UV) run ruff check app ../tests ../colab ../scripts ../datasets/scripts ../dev_harness
 	cd frontend && npm run lint
 
 contracts:

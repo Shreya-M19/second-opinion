@@ -114,6 +114,9 @@ export interface WorkspaceState {
   priorSlice: number;
   windowPreset: WindowPreset;
   zoom: number;
+  panX: number;
+  panY: number;
+  invert: boolean;
   showMarks: boolean;
   currentOnly: boolean;
 
@@ -122,6 +125,7 @@ export interface WorkspaceState {
   rightPanelCollapsed: boolean;
   rightTab: RightTab;
   previewOpen: boolean;
+  shortcutsOpen: boolean;
 
   // Ask & Voice
   askInput: string;
@@ -164,6 +168,8 @@ export interface WorkspaceState {
   setWindowPreset: (preset: WindowPreset) => void;
   zoomIn: () => void;
   zoomOut: () => void;
+  panBy: (dx: number, dy: number) => void;
+  toggleInvert: () => void;
   resetViewer: () => void;
   toggleMarks: () => void;
   toggleCurrentOnly: () => void;
@@ -172,6 +178,7 @@ export interface WorkspaceState {
   toggleRightPanel: () => void;
   setRightTab: (tab: RightTab) => void;
   setPreviewOpen: (open: boolean) => void;
+  setShortcutsOpen: (open: boolean) => void;
 
   setAskInput: (value: string) => void;
   submitAsk: (question?: string) => Promise<void>;
@@ -207,12 +214,16 @@ const DEFAULT_DATA_STATE = {
   priorSlice: 0,
   windowPreset: "lung" as WindowPreset,
   zoom: 1,
+  panX: 0,
+  panY: 0,
+  invert: false,
   showMarks: true,
   currentOnly: false,
   leftRailCollapsed: false,
   rightPanelCollapsed: false,
   rightTab: "changes" as RightTab,
   previewOpen: false,
+  shortcutsOpen: false,
   askInput: "",
   askLoading: false,
   askResponse: null as AskResponse | null,
@@ -446,6 +457,9 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
         currentSlice: midSlice,
         priorSlice: mapPriorSlice(details, midSlice, priorId),
         zoom: 1,
+        panX: 0,
+        panY: 0,
+        invert: false,
         rightTab: "changes",
         statusMessage: `${details.title} loaded. Choose Compare to review changes.`,
       });
@@ -691,11 +705,39 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   },
 
   zoomOut() {
-    set((state) => ({ zoom: Math.max(0.75, Number((state.zoom - 0.25).toFixed(2))) }));
+    set((state) => {
+      const next = Math.max(0.75, Number((state.zoom - 0.25).toFixed(2)));
+      return {
+        zoom: next,
+        panX: next <= 1 ? 0 : state.panX,
+        panY: next <= 1 ? 0 : state.panY,
+      };
+    });
+  },
+
+  panBy(dx: number, dy: number) {
+    set((state) => ({
+      panX: Math.max(-240, Math.min(240, state.panX + dx)),
+      panY: Math.max(-240, Math.min(240, state.panY + dy)),
+    }));
+  },
+
+  toggleInvert() {
+    set((state) => ({
+      invert: !state.invert,
+      statusMessage: !state.invert ? "Greyscale inverted." : "Standard greyscale restored.",
+    }));
   },
 
   resetViewer() {
-    set({ zoom: 1, windowPreset: "lung", statusMessage: "View reset." });
+    set({
+      zoom: 1,
+      panX: 0,
+      panY: 0,
+      invert: false,
+      windowPreset: "lung",
+      statusMessage: "View reset.",
+    });
   },
 
   toggleMarks() {
@@ -720,6 +762,10 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
 
   setPreviewOpen(open: boolean) {
     set({ previewOpen: open });
+  },
+
+  setShortcutsOpen(open: boolean) {
+    set({ shortcutsOpen: open });
   },
 
   setAskInput(value: string) {
