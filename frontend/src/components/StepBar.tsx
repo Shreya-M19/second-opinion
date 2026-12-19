@@ -29,33 +29,33 @@ export function StepBar({ runStatus, hasDecisions }: StepBarProps) {
 
   return (
     <div
-      className="h-9 shrink-0 px-4 bg-dark-bg border-b border-dark-border flex items-center gap-2 overflow-x-auto"
+      className="h-10 shrink-0 px-4 bg-light-subtle border-b border-light-border flex items-center gap-2 overflow-x-auto"
       aria-label="Workflow progress"
     >
-      <ol className="flex items-center gap-2 text-xs font-medium">
+      <ol className="flex items-center gap-2 text-xs font-semibold">
         {STEPS.map((step, idx) => {
           const isComplete = idx <= completedUpTo;
           const isActive = idx === activeIndex;
           return (
             <li key={step.num} className="flex items-center gap-2">
               <div
-                className={`h-9 flex items-center gap-1.5 px-1.5 border-b-2 transition-colors whitespace-nowrap ${
+                className={`h-7 flex items-center gap-1.5 px-2.5 rounded-full border transition-colors whitespace-nowrap ${
                   isActive
-                    ? "border-google-blue text-[#8AB4F8]"
+                    ? "bg-primary-soft border-[#AECBFA] text-primary shadow-sm"
                     : isComplete
-                      ? "border-transparent text-[#81C995]"
-                      : "border-transparent text-dark-muted"
+                      ? "bg-[#E6F4EA] border-[#A8DAB5] text-[#137333]"
+                      : "bg-white border-light-border text-light-muted"
                 }`}
                 aria-current={isActive ? "step" : undefined}
               >
                 {isComplete ? (
                   <svg
                     viewBox="0 0 16 16"
-                    className="w-3.5 h-3.5 text-google-green shrink-0"
+                    className="w-3.5 h-3.5 text-[#137333] shrink-0"
                     fill="none"
                     aria-hidden="true"
                   >
-                    <circle cx="8" cy="8" r="7" fill="currentColor" opacity="0.2" />
+                    <circle cx="8" cy="8" r="7" fill="currentColor" opacity="0.18" />
                     <path
                       d="M4.8 8.2L7 10.4L11.2 5.8"
                       stroke="currentColor"
@@ -68,19 +68,17 @@ export function StepBar({ runStatus, hasDecisions }: StepBarProps) {
                   <span
                     className={`w-4 h-4 rounded-full text-[10px] font-bold flex items-center justify-center shrink-0 ${
                       isActive
-                        ? "bg-google-blue text-white"
-                        : "bg-dark-surface-2 text-dark-muted border border-dark-border"
+                        ? "bg-primary text-white"
+                        : "bg-light-subtle text-light-muted border border-light-border-strong"
                     }`}
                   >
                     {step.num}
                   </span>
                 )}
-                <span>
-                  {step.num} {step.label}
-                </span>
+                <span>{step.label}</span>
               </div>
               {idx < STEPS.length - 1 && (
-                <span className="text-dark-border select-none" aria-hidden="true">
+                <span className="text-slate-400 select-none" aria-hidden="true">
                   →
                 </span>
               )}

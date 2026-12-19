@@ -159,7 +159,7 @@ export function WorkspacePage() {
   };
 
   return (
-    <div className="h-screen bg-dark-bg text-dark-text flex flex-col overflow-hidden">
+    <div className="h-screen bg-light-bg text-light-text flex flex-col overflow-hidden">
       <TopBar caseTitle={selectedCase?.title ?? "Chest CT · Demo case"} />
       <StepBar runStatus={runStatus} hasDecisions={hasAllDecisions} />
 
@@ -168,30 +168,30 @@ export function WorkspacePage() {
         {/* Left Study Rail (220px expanded / 56px collapsed) */}
         {leftRailCollapsed ? (
           <aside
-            className="w-14 shrink-0 bg-dark-surface border-r border-dark-border hidden lg:flex flex-col items-center py-3 gap-3"
+            className="w-14 shrink-0 bg-light-surface border-r border-light-border hidden lg:flex flex-col items-center py-3 gap-3"
             aria-label="Study selection rail collapsed"
           >
             <button
               type="button"
               onClick={toggleLeftRail}
               aria-label="Expand study rail"
-              className="w-8 h-8 rounded-sm border border-dark-border bg-dark-surface-2 text-dark-muted hover:text-dark-text flex items-center justify-center"
+              className="w-8 h-8 rounded-md border border-light-border-strong bg-light-subtle text-light-muted hover:text-light-text hover:bg-slate-200/60 flex items-center justify-center transition-colors"
             >
               ›
             </button>
           </aside>
         ) : (
           <aside
-            className="w-full lg:w-[220px] shrink-0 bg-dark-surface border-b lg:border-b-0 lg:border-r border-dark-border flex flex-col min-h-0 overflow-y-auto p-3 space-y-3"
+            className="w-full lg:w-[220px] shrink-0 bg-light-surface border-b lg:border-b-0 lg:border-r border-light-border flex flex-col min-h-0 overflow-y-auto so-scroll p-3.5 space-y-3.5"
             aria-label="Study selection"
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-bold text-dark-text">Studies</span>
+              <span className="text-xs font-bold text-light-text tracking-tight">Studies</span>
               <button
                 type="button"
                 onClick={toggleLeftRail}
                 aria-label="Collapse study rail"
-                className="hidden lg:flex w-6 h-6 rounded text-dark-muted hover:text-dark-text hover:bg-dark-surface-2 items-center justify-center"
+                className="hidden lg:flex w-6 h-6 rounded-md text-light-muted hover:text-light-text hover:bg-light-subtle items-center justify-center transition-colors"
               >
                 ‹
               </button>
@@ -199,14 +199,14 @@ export function WorkspacePage() {
 
             {cases.length > 1 && (
               <div className="space-y-1">
-                <label htmlFor="case-select" className="block text-[11px] font-medium text-dark-muted">
+                <label htmlFor="case-select" className="block text-[11px] font-semibold text-light-muted">
                   Case
                 </label>
                 <select
                   id="case-select"
                   value={selectedCaseId ?? ""}
                   onChange={(e) => void selectCase(e.target.value)}
-                  className="w-full h-8 px-2 rounded-sm bg-dark-bg border border-dark-border text-xs text-dark-text focus:border-google-blue"
+                  className="w-full h-8.5 py-1.5 px-2.5 rounded-md bg-light-subtle border border-light-border-strong text-xs font-medium text-light-text focus:bg-white focus:border-primary transition-colors"
                 >
                   {cases.map((c) => (
                     <option key={c.case_id} value={c.case_id}>
@@ -219,22 +219,22 @@ export function WorkspacePage() {
 
             {/* Current study card */}
             {currentStudy && (
-              <div className="space-y-1">
-                <div className="text-[11px] font-bold text-dark-muted uppercase tracking-wide">
+              <div className="space-y-1.5">
+                <div className="text-[10px] font-bold text-light-muted uppercase tracking-wider">
                   Current study
                 </div>
-                <div className="rounded-sm border border-google-blue bg-dark-surface-2 p-2.5 space-y-1">
+                <div className="rounded-lg border border-[#AECBFA] bg-[#F4F8FF] p-2.5 space-y-1 shadow-card">
                   <div className="flex items-center justify-between gap-1">
-                    <span className="text-xs font-bold text-dark-text">
+                    <span className="text-xs font-bold text-light-text">
                       {formatModalityLabel(currentStudy.modality)}
                     </span>
-                    <span className="px-1.5 py-0.5 rounded bg-google-blue/20 text-[#8AB4F8] text-[10px] font-medium">
+                    <span className="px-1.5 py-0.5 rounded-full bg-primary-soft text-primary border border-[#AECBFA] text-[10px] font-semibold">
                       Follow-up
                     </span>
                   </div>
-                  <div className="flex items-center justify-between text-[11px] text-dark-muted">
+                  <div className="flex items-center justify-between text-[11px] text-light-muted">
                     <span>{formatStudyDate(currentStudy.date)}</span>
-                    <span>
+                    <span className="font-medium">
                       {currentStudy.slice_count ? `${currentStudy.slice_count} slices` : "Single view"}
                     </span>
                   </div>
@@ -244,7 +244,7 @@ export function WorkspacePage() {
 
             {/* Compare with list */}
             <div className="space-y-1.5">
-              <div className="text-[11px] font-bold text-dark-muted uppercase tracking-wide">
+              <div className="text-[10px] font-bold text-light-muted uppercase tracking-wider">
                 Compare with
               </div>
               {priorStudies.length > 0 ? (
@@ -257,18 +257,25 @@ export function WorkspacePage() {
                         type="button"
                         onClick={() => selectPrior(prior.study_id)}
                         aria-pressed={selected}
-                        className={`w-full text-left rounded-sm p-2.5 border transition-colors space-y-0.5 ${
+                        className={`w-full text-left rounded-lg p-2.5 border transition-all space-y-1 ${
                           selected
-                            ? "border-google-green bg-google-green/10 text-dark-text"
-                            : "border-dark-border bg-dark-bg/60 text-dark-muted hover:text-dark-text"
+                            ? "border-[#A8DAB5] bg-[#F2FAF4] text-light-text shadow-card"
+                            : "border-light-border bg-light-subtle text-light-muted hover:text-light-text hover:bg-white"
                         }`}
                       >
-                        <div className="text-xs font-bold text-dark-text">
-                          {formatModalityLabel(prior.modality)}
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="text-xs font-bold text-light-text">
+                            {formatModalityLabel(prior.modality)}
+                          </span>
+                          {selected && (
+                            <span className="px-1.5 py-0.5 rounded-full bg-[#E6F4EA] text-[#137333] text-[10px] font-semibold">
+                              Prior
+                            </span>
+                          )}
                         </div>
-                        <div className="flex items-center justify-between text-[11px] text-dark-muted">
+                        <div className="flex items-center justify-between text-[11px] text-light-muted">
                           <span>{formatStudyDate(prior.date)}</span>
-                          <span>
+                          <span className="font-medium">
                             {prior.slice_count ? `${prior.slice_count} slices` : "Single view"}
                           </span>
                         </div>
@@ -277,7 +284,7 @@ export function WorkspacePage() {
                   })}
                 </div>
               ) : (
-                <div className="text-xs text-dark-muted">No earlier scan listed.</div>
+                <div className="text-xs text-light-muted">No earlier scan listed.</div>
               )}
             </div>
 
@@ -286,7 +293,7 @@ export function WorkspacePage() {
               onClick={() => void startCompare()}
               disabled={!selectedCase || runStatus === "running"}
               data-testid="left-compare-button"
-              className="w-full h-8 rounded-sm bg-primary hover:bg-primary-hover disabled:opacity-45 text-white text-xs font-medium transition-colors"
+              className="w-full h-9 rounded-md bg-primary hover:bg-primary-hover disabled:opacity-45 text-white text-xs font-semibold shadow-sm transition-colors"
             >
               {runStatus === "running"
                 ? "Comparing…"
@@ -296,11 +303,11 @@ export function WorkspacePage() {
             </button>
 
             {selectedCase?.reason_for_exam && (
-              <div className="pt-2 border-t border-dark-border space-y-1">
-                <div className="text-[11px] font-bold text-dark-muted uppercase tracking-wide">
+              <div className="pt-3 border-t border-light-border space-y-1">
+                <div className="text-[10px] font-bold text-light-muted uppercase tracking-wider">
                   Reason for exam
                 </div>
-                <p className="text-xs text-dark-muted leading-relaxed">
+                <p className="text-xs text-light-muted leading-relaxed bg-light-subtle rounded-md p-2.5 border border-light-border">
                   {selectedCase.reason_for_exam}
                 </p>
               </div>
@@ -321,15 +328,18 @@ export function WorkspacePage() {
         <ChangesPanel />
       </div>
 
-      {/* Bottom Footer Bar (48px) */}
-      <footer className="h-12 shrink-0 px-4 bg-dark-surface border-t border-dark-border flex items-center justify-between gap-4">
+      {/* Bottom Footer Bar */}
+      <footer className="h-12 shrink-0 px-4 bg-light-surface border-t border-light-border flex items-center justify-between gap-4">
         <div
           role="status"
           aria-live="polite"
-          className="text-xs text-dark-muted truncate"
+          className="text-xs text-light-muted font-medium truncate flex items-center gap-2"
           data-testid="workspace-status"
         >
-          {statusMessage}
+          {statusMessage && (
+            <span className="w-2 h-2 rounded-full bg-primary shrink-0" aria-hidden="true" />
+          )}
+          <span className="truncate">{statusMessage}</span>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
@@ -338,7 +348,7 @@ export function WorkspacePage() {
             disabled={!hasSavedReport}
             title={hasSavedReport ? undefined : "Save the report first."}
             onClick={() => setPreviewOpen(true)}
-            className="h-8 px-3 rounded-sm border border-dark-border bg-dark-surface-2 text-dark-text hover:bg-dark-border/40 disabled:opacity-45 disabled:cursor-not-allowed text-xs font-medium transition-colors"
+            className="h-8 px-3 rounded-md border border-light-border-strong bg-white text-light-text hover:bg-light-subtle disabled:opacity-45 disabled:cursor-not-allowed text-xs font-semibold transition-colors"
           >
             Preview report
           </button>
@@ -347,7 +357,7 @@ export function WorkspacePage() {
             disabled={!hasSavedReport}
             title={hasSavedReport ? undefined : "Save the report first."}
             onClick={handleDownload}
-            className="h-8 px-3 rounded-sm border border-dark-border bg-dark-surface-2 text-dark-text hover:bg-dark-border/40 disabled:opacity-45 disabled:cursor-not-allowed text-xs font-medium transition-colors"
+            className="h-8 px-3 rounded-md border border-light-border-strong bg-white text-light-text hover:bg-light-subtle disabled:opacity-45 disabled:cursor-not-allowed text-xs font-semibold transition-colors"
           >
             Download report
           </button>
@@ -356,7 +366,7 @@ export function WorkspacePage() {
             disabled={!canSave}
             onClick={() => void saveReport()}
             data-testid="save-report-button"
-            className="h-8 px-3.5 rounded-sm bg-primary hover:bg-primary-hover disabled:opacity-45 disabled:cursor-not-allowed text-white text-xs font-medium transition-colors"
+            className="h-8 px-4 rounded-md bg-primary hover:bg-primary-hover disabled:opacity-45 disabled:cursor-not-allowed text-white text-xs font-semibold shadow-sm transition-colors"
           >
             {saving ? "Saving…" : hasSavedReport ? "Report saved" : "Save report"}
           </button>
@@ -373,34 +383,34 @@ export function WorkspacePage() {
 
       {shortcutsOpen && (
         <div
-          className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-[2px] flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="shortcuts-title"
           onClick={() => setShortcutsOpen(false)}
         >
           <div
-            className="w-full max-w-md rounded-lg bg-dark-surface border border-dark-border p-5 space-y-4 shadow-2xl"
+            className="w-full max-w-md rounded-xl bg-light-surface border border-light-border p-5 space-y-4 shadow-elevated"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
-              <h2 id="shortcuts-title" className="text-sm font-bold text-dark-text">
+              <h2 id="shortcuts-title" className="text-sm font-bold text-light-text">
                 Viewer controls & shortcuts
               </h2>
               <button
                 type="button"
                 onClick={() => setShortcutsOpen(false)}
                 aria-label="Close shortcuts"
-                className="text-dark-muted hover:text-dark-text text-lg leading-none px-1"
+                className="text-light-muted hover:text-light-text text-lg leading-none px-1.5 py-0.5 rounded hover:bg-light-subtle"
               >
                 ×
               </button>
             </div>
-            <dl className="divide-y divide-dark-border text-xs">
+            <dl className="divide-y divide-light-border text-xs">
               {SHORTCUTS_LIST.map((item) => (
                 <div key={item.key} className="py-2 flex items-center justify-between gap-4">
-                  <dt className="text-dark-muted">{item.action}</dt>
-                  <dd className="px-2 py-0.5 rounded bg-dark-surface-2 border border-dark-border text-dark-text font-medium whitespace-nowrap">
+                  <dt className="text-light-muted font-medium">{item.action}</dt>
+                  <dd className="px-2 py-0.5 rounded-md bg-light-subtle border border-light-border-strong text-light-text font-semibold whitespace-nowrap">
                     {item.key}
                   </dd>
                 </div>

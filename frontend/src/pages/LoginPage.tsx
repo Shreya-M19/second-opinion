@@ -77,75 +77,97 @@ export function LoginPage() {
   const displayedError = localError ?? authError;
 
   return (
-    <div className="min-h-screen grid grid-cols-1 lg:grid-cols-12 bg-light-bg text-light-text dark:bg-dark-bg dark:text-dark-text">
-      {/* Left Brand Panel (#0B1A33) */}
-      <section className="lg:col-span-6 bg-brand-panel text-white p-8 lg:p-12 flex flex-col justify-between">
-        <div className="space-y-6">
-          <div className="text-white">
-            <Logo className="w-8 h-8" />
+    <div className="min-h-screen grid grid-cols-1 lg:grid-cols-12 bg-light-bg text-light-text">
+      {/* Left Clinical Showcase Panel */}
+      <section className="lg:col-span-6 bg-gradient-to-br from-[#EAF2FF] via-[#F4F8FF] to-white border-b lg:border-b-0 lg:border-r border-light-border p-8 lg:p-14 flex flex-col justify-between">
+        <div className="space-y-7 max-w-xl">
+          <div className="flex items-center justify-between">
+            <div className="text-light-text">
+              <Logo className="w-8 h-8" />
+            </div>
+            <span className="px-2.5 py-1 rounded-full bg-white border border-light-border shadow-card text-[11px] font-semibold text-light-muted">
+              Chest imaging review
+            </span>
           </div>
+
           <GoogleColorBar className="h-1.5 w-28" />
-          <div className="space-y-3 max-w-lg pt-2">
-            <h1 className="text-2xl lg:text-3xl font-bold leading-tight tracking-tight">
+
+          <div className="space-y-3 pt-1">
+            <h1 className="text-3xl lg:text-4xl font-bold leading-tight tracking-tight text-light-text">
               What changed since the last scan?
             </h1>
-            <p className="text-sm text-[#DADCE0] leading-relaxed">
+            <p className="text-sm text-light-muted leading-relaxed">
               Review follow-up chest scans side by side with earlier studies, inspect linked slices, and decide every item that enters your report.
             </p>
           </div>
 
-          {/* Non-anatomical schematic viewport preview cards */}
-          <div className="grid grid-cols-2 gap-3 max-w-md pt-2" aria-hidden="true">
-            <div className="rounded-md border border-white/15 bg-black/60 p-3 space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="px-1.5 py-0.5 rounded bg-white/15 text-[10px] font-bold">PRIOR</span>
-                <span className="text-[10px] text-white/60">Slice 14 / 24</span>
-              </div>
-              <div className="h-24 rounded bg-[#1F242D] border border-white/10 flex items-center justify-center text-[11px] text-white/50">
-                Earlier scan
-              </div>
+          {/* Non-anatomical schematic viewport preview card */}
+          <div
+            className="rounded-xl border border-light-border bg-white p-3.5 shadow-elevated space-y-2.5 max-w-lg"
+            aria-hidden="true"
+          >
+            <div className="flex items-center justify-between px-1 text-[11px] text-light-muted font-medium">
+              <span>Side-by-side comparison</span>
+              <span className="px-2 py-0.5 rounded-full bg-[#FEF7E0] text-[#8D4B00] border border-[#FDE293] font-semibold text-[10px]">
+                AI draft · Review required
+              </span>
             </div>
-            <div className="rounded-md border-2 border-google-blue bg-black/60 p-3 space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="px-1.5 py-0.5 rounded bg-google-blue text-[10px] font-bold">CURRENT</span>
-                <span className="text-[10px] text-white/60">Slice 14 / 24</span>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="rounded-lg border border-slate-300 bg-viewport-bg p-3 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="px-1.5 py-0.5 rounded bg-white/15 text-white text-[10px] font-bold tracking-wide">
+                    PRIOR
+                  </span>
+                  <span className="text-[10px] text-slate-300 tabular-nums">Slice 14 / 24</span>
+                </div>
+                <div className="h-24 rounded-md bg-slate-900 border border-white/10 flex items-center justify-center text-[11px] text-slate-300">
+                  Earlier scan
+                </div>
               </div>
-              <div className="h-24 rounded bg-[#1F242D] border border-white/10 flex items-center justify-center relative text-[11px] text-white/70">
-                <span>Follow-up scan</span>
-                <span className="absolute right-4 top-3 w-6 h-6 rounded-full border-2 border-dashed border-google-red" />
+              <div className="rounded-lg border-2 border-primary bg-viewport-bg p-3 space-y-2 shadow-sm">
+                <div className="flex items-center justify-between">
+                  <span className="px-1.5 py-0.5 rounded bg-primary text-white text-[10px] font-bold tracking-wide">
+                    CURRENT
+                  </span>
+                  <span className="text-[10px] text-slate-300 tabular-nums">Slice 14 / 24</span>
+                </div>
+                <div className="h-24 rounded-md bg-slate-900 border border-white/10 flex items-center justify-center relative text-[11px] text-slate-200">
+                  <span>Follow-up scan</span>
+                  <span className="absolute right-4 top-3 w-6 h-6 rounded-full border-2 border-dashed border-[#EA4335]" />
+                </div>
               </div>
             </div>
           </div>
 
-          <ul className="space-y-2.5 pt-2 text-sm font-medium text-white/95">
-            <li className="flex items-center gap-2.5">
-              <span className="w-2 h-2 rounded-full bg-google-blue shrink-0" aria-hidden="true" />
+          <ul className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1 text-xs font-semibold text-light-text">
+            <li className="flex items-center gap-2 rounded-lg bg-white/90 border border-light-border px-3 py-2.5 shadow-card">
+              <span className="w-2.5 h-2.5 rounded-full bg-google-blue shrink-0" aria-hidden="true" />
               <span>See it side by side.</span>
             </li>
-            <li className="flex items-center gap-2.5">
-              <span className="w-2 h-2 rounded-full bg-google-yellow shrink-0" aria-hidden="true" />
+            <li className="flex items-center gap-2 rounded-lg bg-white/90 border border-light-border px-3 py-2.5 shadow-card">
+              <span className="w-2.5 h-2.5 rounded-full bg-google-yellow shrink-0" aria-hidden="true" />
               <span>Check the evidence.</span>
             </li>
-            <li className="flex items-center gap-2.5">
-              <span className="w-2 h-2 rounded-full bg-google-green shrink-0" aria-hidden="true" />
+            <li className="flex items-center gap-2 rounded-lg bg-white/90 border border-light-border px-3 py-2.5 shadow-card">
+              <span className="w-2.5 h-2.5 rounded-full bg-google-green shrink-0" aria-hidden="true" />
               <span>You decide.</span>
             </li>
           </ul>
         </div>
 
-        <div className="pt-8 text-xs text-white/70">
-          <Link to="/about" className="text-[#8AB4F8] hover:underline font-medium">
-            About Second Opinion
+        <div className="pt-8 text-xs text-light-muted flex items-center justify-between">
+          <Link to="/about" className="text-primary hover:underline font-semibold">
+            About Second Opinion →
           </Link>
         </div>
       </section>
 
       {/* Right Sign-In Form */}
-      <main className="lg:col-span-6 flex items-center justify-center p-6 lg:p-12 bg-light-bg text-light-text dark:bg-dark-bg dark:text-dark-text">
-        <div className="w-full max-w-md rounded-lg bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border shadow-sm p-6 sm:p-8 space-y-5">
+      <main className="lg:col-span-6 flex items-center justify-center p-6 lg:p-12 bg-light-bg text-light-text">
+        <div className="w-full max-w-md rounded-2xl bg-light-surface border border-light-border shadow-elevated p-7 sm:p-9 space-y-5">
           <div>
-            <h2 className="text-xl font-bold">Sign in</h2>
-            <p className="text-xs text-light-muted dark:text-dark-muted mt-1">
+            <h2 className="text-xl font-bold text-light-text tracking-tight">Sign in</h2>
+            <p className="text-xs text-light-muted mt-1">
               Access your radiology comparison workspace.
             </p>
           </div>
@@ -153,7 +175,7 @@ export function LoginPage() {
           {sessionEnded && (
             <div
               role="status"
-              className="rounded-sm bg-status-warning/20 border border-status-warning px-3 py-2 text-xs font-medium text-light-text dark:text-dark-text"
+              className="rounded-md bg-[#FEF7E0] border border-[#FDE293] px-3.5 py-2.5 text-xs font-medium text-[#8D4B00]"
             >
               Your session ended. Please sign in again.
             </div>
@@ -163,15 +185,15 @@ export function LoginPage() {
             <div
               role="alert"
               data-testid="login-error"
-              className="rounded-sm bg-status-danger/10 border border-status-danger px-3 py-2 text-xs font-medium text-status-danger dark:text-[#FF8A80]"
+              className="rounded-md bg-[#FCE8E6] border border-[#F6AEA9] px-3.5 py-2.5 text-xs font-medium text-[#B31412]"
             >
               {displayedError}
             </div>
           )}
 
           <form onSubmit={(e) => void handleSubmit(e)} noValidate className="space-y-4">
-            <div className="space-y-1">
-              <label htmlFor="work-email" className="block text-xs font-medium">
+            <div className="space-y-1.5">
+              <label htmlFor="work-email" className="block text-xs font-semibold text-light-text">
                 Work email
               </label>
               <input
@@ -184,19 +206,19 @@ export function LoginPage() {
                   setLocalError(null);
                 }}
                 placeholder="name@hospital.org"
-                className="w-full h-9 px-3 rounded-sm bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border text-sm focus:border-primary"
+                className="w-full h-10 px-3.5 rounded-md bg-light-subtle border border-light-border-strong text-sm text-light-text placeholder:text-slate-400 focus:bg-white focus:border-primary transition-colors"
               />
             </div>
 
-            <div className="space-y-1">
+            <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <label htmlFor="password-input" className="block text-xs font-medium">
+                <label htmlFor="password-input" className="block text-xs font-semibold text-light-text">
                   Password
                 </label>
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
-                  className="text-xs font-medium text-primary hover:underline"
+                  className="text-xs font-semibold text-primary hover:underline"
                 >
                   {showPassword ? "Hide" : "Show"}
                 </button>
@@ -211,27 +233,27 @@ export function LoginPage() {
                   setLocalError(null);
                 }}
                 placeholder="At least 6 characters"
-                className="w-full h-9 px-3 rounded-sm bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border text-sm focus:border-primary"
+                className="w-full h-10 px-3.5 rounded-md bg-light-subtle border border-light-border-strong text-sm text-light-text placeholder:text-slate-400 focus:bg-white focus:border-primary transition-colors"
               />
             </div>
 
             <button
               type="submit"
               disabled={authLoading}
-              className="w-full h-9 rounded-sm bg-primary hover:bg-primary-hover disabled:opacity-50 text-white text-sm font-medium transition-colors"
+              className="w-full h-10 rounded-md bg-primary hover:bg-primary-hover disabled:opacity-50 text-white text-sm font-semibold shadow-sm transition-colors"
             >
               {authLoading ? "Signing in…" : "Sign in"}
             </button>
           </form>
 
           {(hasGoogleSso || showDemoButton) && (
-            <div className="space-y-2.5 pt-2 border-t border-light-border dark:border-dark-border">
+            <div className="space-y-2.5 pt-3 border-t border-light-border">
               {hasGoogleSso && (
                 <button
                   type="button"
                   onClick={() => void handleGoogle()}
                   disabled={authLoading}
-                  className="w-full h-9 rounded-sm border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface-2 hover:bg-light-bg dark:hover:bg-dark-border/40 text-xs font-medium transition-colors"
+                  className="w-full h-10 rounded-md border border-light-border-strong bg-white hover:bg-light-subtle text-light-text text-xs font-semibold transition-colors"
                 >
                   Sign in with Google
                 </button>
@@ -243,7 +265,7 @@ export function LoginPage() {
                   onClick={() => void handleDemo()}
                   disabled={authLoading}
                   data-testid="demo-signin-button"
-                  className="w-full h-9 rounded-sm border border-google-blue/50 bg-google-blue/10 hover:bg-google-blue/20 text-primary dark:text-[#8AB4F8] text-xs font-bold transition-colors"
+                  className="w-full h-10 rounded-md border border-[#AECBFA] bg-primary-soft hover:bg-[#D2E3FC] text-primary text-xs font-bold transition-colors"
                 >
                   Use demo account
                 </button>
@@ -251,12 +273,12 @@ export function LoginPage() {
             </div>
           )}
 
-          <p className="text-[11px] text-light-muted dark:text-dark-muted leading-relaxed pt-1">
+          <p className="text-[11px] text-light-muted leading-relaxed pt-1">
             {RESEARCH_FINE_PRINT}
           </p>
 
-          <div className="text-xs pt-1">
-            <Link to="/about" className="text-primary dark:text-[#8AB4F8] hover:underline font-medium">
+          <div className="text-xs pt-0.5">
+            <Link to="/about" className="text-primary hover:underline font-semibold">
               About Second Opinion
             </Link>
           </div>

@@ -20,38 +20,41 @@ export function TopBar({ caseTitle }: TopBarProps) {
   };
 
   return (
-    <header className="h-12 shrink-0 px-4 bg-dark-surface border-b border-dark-border text-dark-text flex items-center justify-between gap-4">
+    <header className="h-13 py-2 shrink-0 px-4 bg-light-surface border-b border-light-border text-light-text flex items-center justify-between gap-4 shadow-[0_1px_2px_rgba(15,23,42,0.03)] z-10">
       <div className="flex items-center gap-3 min-w-0">
-        <Link to="/" className="text-dark-text hover:opacity-90 shrink-0" aria-label="Second Opinion home">
+        <Link to="/" className="text-light-text hover:opacity-85 shrink-0" aria-label="Second Opinion home">
           <Logo className="w-7 h-7" />
         </Link>
         {caseTitle && (
           <>
-            <span className="h-4 w-px bg-dark-border shrink-0" aria-hidden="true" />
-            <span className="text-sm font-medium text-dark-muted truncate" data-testid="topbar-case-title">
+            <span className="h-4 w-px bg-light-border-strong shrink-0" aria-hidden="true" />
+            <span
+              className="px-2.5 py-1 rounded-full bg-light-subtle border border-light-border text-xs font-semibold text-light-muted truncate"
+              data-testid="topbar-case-title"
+            >
               {caseTitle}
             </span>
           </>
         )}
       </div>
 
-      <nav className="flex items-center gap-1" aria-label="Main navigation">
+      <nav className="flex items-center gap-1 p-0.5 rounded-lg bg-light-subtle border border-light-border" aria-label="Main navigation">
         <Link
           to="/"
-          className={`px-3 py-1.5 rounded-sm text-sm font-medium transition-colors ${
+          className={`px-3 py-1 rounded-md text-xs font-semibold transition-colors ${
             location.pathname === "/"
-              ? "bg-dark-surface-2 text-dark-text"
-              : "text-dark-muted hover:text-dark-text hover:bg-dark-surface-2/60"
+              ? "bg-white text-primary shadow-sm border border-light-border/80"
+              : "text-light-muted hover:text-light-text"
           }`}
         >
           Workspace
         </Link>
         <Link
           to="/about"
-          className={`px-3 py-1.5 rounded-sm text-sm font-medium transition-colors ${
+          className={`px-3 py-1 rounded-md text-xs font-semibold transition-colors ${
             location.pathname === "/about"
-              ? "bg-dark-surface-2 text-dark-text"
-              : "text-dark-muted hover:text-dark-text hover:bg-dark-surface-2/60"
+              ? "bg-white text-primary shadow-sm border border-light-border/80"
+              : "text-light-muted hover:text-light-text"
           }`}
         >
           About
@@ -65,26 +68,26 @@ export function TopBar({ caseTitle }: TopBarProps) {
             onClick={() => setShortcutsOpen(true)}
             aria-label="Keyboard shortcuts"
             title="Keyboard shortcuts (?)"
-            className="w-7 h-7 rounded-full border border-dark-border bg-dark-surface-2 text-dark-muted hover:text-dark-text text-xs font-bold flex items-center justify-center transition-colors"
+            className="w-7 h-7 rounded-full border border-light-border-strong bg-light-subtle text-light-muted hover:text-light-text hover:bg-slate-200/60 text-xs font-bold flex items-center justify-center transition-colors"
           >
             ?
           </button>
         )}
         {user ? (
           <>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 pl-1">
               <span
-                className="w-7 h-7 rounded-full bg-primary/20 border border-primary/40 text-[#8AB4F8] text-xs font-bold flex items-center justify-center"
+                className="w-7 h-7 rounded-full bg-primary-soft border border-[#AECBFA] text-primary text-xs font-bold flex items-center justify-center"
                 aria-hidden="true"
               >
                 {getInitial(user.name)}
               </span>
-              <span className="text-sm text-dark-text font-medium">{user.firstName}</span>
+              <span className="text-xs text-light-text font-semibold">{user.firstName}</span>
             </div>
             <button
               type="button"
               onClick={handleSignOut}
-              className="px-2.5 py-1 rounded-sm text-xs font-medium text-dark-muted border border-dark-border hover:text-dark-text hover:bg-dark-surface-2 transition-colors"
+              className="px-2.5 py-1 rounded-md text-xs font-semibold text-light-muted border border-light-border-strong bg-white hover:text-light-text hover:bg-light-subtle transition-colors"
             >
               Sign out
             </button>
@@ -92,7 +95,7 @@ export function TopBar({ caseTitle }: TopBarProps) {
         ) : (
           <Link
             to="/login"
-            className="px-3 py-1.5 rounded-sm text-xs font-medium bg-primary hover:bg-primary-hover text-white transition-colors"
+            className="px-3 py-1.5 rounded-md text-xs font-semibold bg-primary hover:bg-primary-hover text-white shadow-sm transition-colors"
           >
             Sign in
           </Link>

@@ -52,8 +52,8 @@ function Viewport({
   const isCurrent = role === "current";
   const isXr = modality === "XR";
   const borderClass = isCurrent
-    ? "border-google-blue shadow-[0_0_0_1px_rgba(66,133,244,0.28)]"
-    : "border-dark-border";
+    ? "border-primary ring-2 ring-primary/15 shadow-elevated"
+    : "border-slate-300 shadow-card";
 
   const dragRef = useRef<{ active: boolean; lastX: number; lastY: number }>({
     active: false,
@@ -98,20 +98,20 @@ function Viewport({
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerUp}
       data-testid={`viewport-${role}`}
-      className={`relative flex-1 min-w-0 min-h-0 rounded-md overflow-hidden border-2 bg-black select-none flex items-center justify-center ${borderClass} ${
+      className={`relative flex-1 min-w-0 min-h-0 rounded-xl overflow-hidden border-2 bg-viewport-bg select-none flex items-center justify-center ${borderClass} ${
         dragging ? "cursor-grabbing" : "cursor-grab"
       }`}
     >
-      {/* Radiological anatomical orientation markers (Patient Right = viewer left) */}
+      {/* Radiological anatomical orientation markers */}
       <span
         aria-hidden="true"
-        className="absolute left-2.5 top-1/2 -translate-y-1/2 z-10 pointer-events-none text-[11px] font-bold text-white/35 tracking-widest"
+        className="absolute left-3 top-1/2 -translate-y-1/2 z-10 pointer-events-none text-[11px] font-bold text-white/40 tracking-widest"
       >
         R
       </span>
       <span
         aria-hidden="true"
-        className="absolute right-2.5 top-1/2 -translate-y-1/2 z-10 pointer-events-none text-[11px] font-bold text-white/35 tracking-widest"
+        className="absolute right-3 top-1/2 -translate-y-1/2 z-10 pointer-events-none text-[11px] font-bold text-white/40 tracking-widest"
       >
         L
       </span>
@@ -119,13 +119,13 @@ function Viewport({
         <>
           <span
             aria-hidden="true"
-            className="absolute top-2 left-1/2 -translate-x-1/2 z-10 pointer-events-none text-[10px] font-bold text-white/30 tracking-widest"
+            className="absolute top-2.5 left-1/2 -translate-x-1/2 z-10 pointer-events-none text-[10px] font-bold text-white/35 tracking-widest"
           >
             A
           </span>
           <span
             aria-hidden="true"
-            className="absolute bottom-2 left-1/2 -translate-x-1/2 z-10 pointer-events-none text-[10px] font-bold text-white/30 tracking-widest"
+            className="absolute bottom-2.5 left-1/2 -translate-x-1/2 z-10 pointer-events-none text-[10px] font-bold text-white/35 tracking-widest"
           >
             P
           </span>
@@ -133,29 +133,29 @@ function Viewport({
       )}
 
       {/* Corner overlays: top-left tag, modality, date */}
-      <div className="absolute top-2.5 left-2.5 z-10 flex flex-col gap-0.5 pointer-events-none bg-black/55 backdrop-blur-sm px-2 py-1.5 rounded border border-white/10">
+      <div className="absolute top-3 left-3 z-10 flex flex-col gap-0.5 pointer-events-none bg-slate-900/75 backdrop-blur-md px-2.5 py-1.5 rounded-lg border border-white/15">
         <div className="flex items-center gap-1.5">
           <span
             className={`inline-flex w-fit items-center px-1.5 py-0.5 rounded text-[10px] font-bold tracking-wider uppercase ${
               isCurrent
-                ? "bg-google-blue text-white"
-                : "bg-dark-surface text-dark-text border border-dark-border"
+                ? "bg-primary text-white"
+                : "bg-white/15 text-white border border-white/20"
             }`}
           >
             {isCurrent ? "CURRENT" : "PRIOR"}
           </span>
           {modality && (
-            <span className="text-[11px] text-white/95 font-medium">
+            <span className="text-[11px] text-white font-semibold">
               {formatModalityLabel(modality)}
             </span>
           )}
         </div>
-        {date && <span className="text-[11px] text-white/70 tabular-nums">{formatStudyDate(date)}</span>}
+        {date && <span className="text-[11px] text-slate-300 tabular-nums">{formatStudyDate(date)}</span>}
       </div>
 
       {/* Corner overlay: top-right window readout (for CT) */}
       {!isXr && modality && (
-        <div className="absolute top-2.5 right-2.5 z-10 pointer-events-none px-2 py-1 rounded bg-black/70 text-[11px] text-white/80 border border-white/10 tabular-nums">
+        <div className="absolute top-3 right-3 z-10 pointer-events-none px-2.5 py-1 rounded-md bg-slate-900/75 backdrop-blur-md text-[11px] text-slate-200 border border-white/15 tabular-nums font-medium">
           {formatWindowLabel(windowPreset)}
         </div>
       )}
@@ -193,12 +193,12 @@ function Viewport({
                   >
                     <div
                       className={`rounded-full border-2 border-dashed transition-all ${
-                        isActive ? "w-14 h-14 shadow-lg ring-2 ring-white/20" : "w-10 h-10 opacity-85"
+                        isActive ? "w-14 h-14 shadow-lg ring-2 ring-white/30" : "w-10 h-10 opacity-90"
                       }`}
                       style={{ borderColor: meta.markStroke }}
                     />
                     <span
-                      className="absolute -top-2.5 -right-2.5 w-5 h-5 rounded-full text-[10px] font-bold flex items-center justify-center border border-black shadow"
+                      className="absolute -top-2.5 -right-2.5 w-5 h-5 rounded-full text-[10px] font-bold flex items-center justify-center border border-black/40 shadow"
                       style={{
                         backgroundColor: meta.markStroke,
                         color: meta.tone === "yellow" ? "#202124" : "#FFFFFF",
@@ -212,11 +212,11 @@ function Viewport({
           </div>
         </div>
       ) : (
-        <div className="text-sm text-dark-muted px-4 text-center">No study selected</div>
+        <div className="text-sm text-slate-400 px-4 text-center">No study selected</div>
       )}
 
       {/* Corner overlay: bottom-left slice / view */}
-      <div className="absolute bottom-2.5 left-2.5 z-10 pointer-events-none px-2 py-0.5 rounded bg-black/75 text-[11px] text-white/90 border border-white/10 tabular-nums">
+      <div className="absolute bottom-3 left-3 z-10 pointer-events-none px-2.5 py-0.5 rounded-md bg-slate-900/75 backdrop-blur-md text-[11px] text-white border border-white/15 tabular-nums font-medium">
         {isXr
           ? "Single view"
           : sliceCount && sliceCount > 0
@@ -225,7 +225,7 @@ function Viewport({
       </div>
 
       {/* Corner overlay: bottom-right zoom */}
-      <div className="absolute bottom-2.5 right-2.5 z-10 pointer-events-none px-2 py-0.5 rounded bg-black/75 text-[11px] text-white/75 border border-white/10 tabular-nums">
+      <div className="absolute bottom-3 right-3 z-10 pointer-events-none px-2.5 py-0.5 rounded-md bg-slate-900/75 backdrop-blur-md text-[11px] text-slate-200 border border-white/15 tabular-nums font-medium">
         {Math.round(zoom * 100)}%
       </div>
     </div>
@@ -275,7 +275,6 @@ export function ScanViewer() {
       : api.sliceUrl(priorStudy.study_id, priorSlice, windowPreset)
     : null;
 
-  // Preload ±5 adjacent slices for instant scrolling in live mode
   useEffect(() => {
     if (!currentStudy || typeof Image === "undefined") return;
     for (let delta = -5; delta <= 5; delta += 1) {
@@ -326,42 +325,44 @@ export function ScanViewer() {
   };
 
   return (
-    <div className="flex-1 min-w-0 min-h-0 flex flex-col bg-black">
-      {/* Viewer toolbar */}
-      <div className="h-10 shrink-0 px-3 bg-dark-surface border-b border-dark-border flex items-center justify-between gap-2 overflow-x-auto">
+    <div className="flex-1 min-w-0 min-h-0 flex flex-col bg-viewport-stage">
+      {/* Light Viewer Toolbar */}
+      <div className="h-11 shrink-0 px-3.5 bg-light-surface border-b border-light-border flex items-center justify-between gap-2 overflow-x-auto">
         <div className="flex items-center gap-1.5" role="group" aria-label="Window presets">
-          <button
-            type="button"
-            onClick={() => setWindowPreset("lung")}
-            aria-pressed={windowPreset === "lung"}
-            className={`px-2.5 py-1 rounded text-xs font-medium transition-colors whitespace-nowrap ${
-              windowPreset === "lung"
-                ? "bg-primary text-white"
-                : "bg-dark-surface-2 text-dark-muted hover:text-dark-text border border-dark-border"
-            }`}
-          >
-            Lung
-          </button>
-          <button
-            type="button"
-            onClick={() => setWindowPreset("soft")}
-            aria-pressed={windowPreset === "soft"}
-            className={`px-2.5 py-1 rounded text-xs font-medium transition-colors whitespace-nowrap ${
-              windowPreset === "soft"
-                ? "bg-primary text-white"
-                : "bg-dark-surface-2 text-dark-muted hover:text-dark-text border border-dark-border"
-            }`}
-          >
-            Soft tissue
-          </button>
+          <div className="inline-flex items-center p-0.5 rounded-lg bg-light-subtle border border-light-border">
+            <button
+              type="button"
+              onClick={() => setWindowPreset("lung")}
+              aria-pressed={windowPreset === "lung"}
+              className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors whitespace-nowrap ${
+                windowPreset === "lung"
+                  ? "bg-primary text-white shadow-sm"
+                  : "text-light-muted hover:text-light-text"
+              }`}
+            >
+              Lung
+            </button>
+            <button
+              type="button"
+              onClick={() => setWindowPreset("soft")}
+              aria-pressed={windowPreset === "soft"}
+              className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors whitespace-nowrap ${
+                windowPreset === "soft"
+                  ? "bg-primary text-white shadow-sm"
+                  : "text-light-muted hover:text-light-text"
+              }`}
+            >
+              Soft tissue
+            </button>
+          </div>
           <button
             type="button"
             onClick={toggleInvert}
             aria-pressed={invert}
-            className={`px-2.5 py-1 rounded text-xs font-medium transition-colors whitespace-nowrap ${
+            className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors whitespace-nowrap border ${
               invert
-                ? "bg-dark-surface-2 text-[#8AB4F8] border border-google-blue/60"
-                : "bg-dark-surface-2 text-dark-muted hover:text-dark-text border border-dark-border"
+                ? "bg-primary-soft text-primary border-[#AECBFA]"
+                : "bg-white text-light-muted hover:text-light-text hover:bg-light-subtle border-light-border-strong"
             }`}
           >
             Invert
@@ -373,7 +374,7 @@ export function ScanViewer() {
             type="button"
             onClick={zoomOut}
             aria-label="Zoom out"
-            className="w-7 h-7 rounded bg-dark-surface-2 border border-dark-border text-dark-text hover:bg-dark-border/50 text-sm font-medium flex items-center justify-center"
+            className="w-7 h-7 rounded-md bg-white border border-light-border-strong text-light-text hover:bg-light-subtle text-sm font-semibold flex items-center justify-center transition-colors"
           >
             −
           </button>
@@ -381,26 +382,26 @@ export function ScanViewer() {
             type="button"
             onClick={zoomIn}
             aria-label="Zoom in"
-            className="w-7 h-7 rounded bg-dark-surface-2 border border-dark-border text-dark-text hover:bg-dark-border/50 text-sm font-medium flex items-center justify-center"
+            className="w-7 h-7 rounded-md bg-white border border-light-border-strong text-light-text hover:bg-light-subtle text-sm font-semibold flex items-center justify-center transition-colors"
           >
             +
           </button>
           <button
             type="button"
             onClick={resetViewer}
-            className="px-2.5 py-1 rounded text-xs font-medium bg-dark-surface-2 border border-dark-border text-dark-muted hover:text-dark-text whitespace-nowrap"
+            className="px-2.5 py-1 rounded-md text-xs font-semibold bg-white border border-light-border-strong text-light-muted hover:text-light-text hover:bg-light-subtle whitespace-nowrap transition-colors"
           >
             Reset
           </button>
-          <span className="h-4 w-px bg-dark-border mx-0.5" aria-hidden="true" />
+          <span className="h-4 w-px bg-light-border-strong mx-0.5" aria-hidden="true" />
           <button
             type="button"
             onClick={toggleMarks}
             aria-pressed={showMarks}
-            className={`px-2.5 py-1 rounded text-xs font-medium transition-colors whitespace-nowrap ${
+            className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors whitespace-nowrap border ${
               showMarks
-                ? "bg-dark-surface-2 text-[#8AB4F8] border border-google-blue/60"
-                : "bg-dark-surface-2 text-dark-muted hover:text-dark-text border border-dark-border"
+                ? "bg-primary-soft text-primary border-[#AECBFA]"
+                : "bg-white text-light-muted hover:text-light-text hover:bg-light-subtle border-light-border-strong"
             }`}
           >
             Marks
@@ -409,10 +410,10 @@ export function ScanViewer() {
             type="button"
             onClick={toggleCurrentOnly}
             aria-pressed={currentOnly}
-            className={`px-2.5 py-1 rounded text-xs font-medium transition-colors whitespace-nowrap ${
+            className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors whitespace-nowrap border ${
               currentOnly
-                ? "bg-dark-surface-2 text-[#8AB4F8] border border-google-blue/60"
-                : "bg-dark-surface-2 text-dark-muted hover:text-dark-text border border-dark-border"
+                ? "bg-primary-soft text-primary border-[#AECBFA]"
+                : "bg-white text-light-muted hover:text-light-text hover:bg-light-subtle border-light-border-strong"
             }`}
           >
             Current only
@@ -425,7 +426,7 @@ export function ScanViewer() {
         <div
           role="note"
           data-testid="cross-modality-note"
-          className="shrink-0 mx-3 mt-2.5 px-3 py-2 rounded-sm bg-status-warning text-[#202124] text-xs font-medium flex items-center gap-2"
+          className="shrink-0 mx-3.5 mt-3 px-3.5 py-2 rounded-lg bg-[#FEF7E0] border border-[#FDE293] text-[#8D4B00] text-xs font-semibold flex items-center gap-2 shadow-sm"
         >
           <svg viewBox="0 0 20 20" className="w-4 h-4 shrink-0" fill="currentColor" aria-hidden="true">
             <path
@@ -439,7 +440,7 @@ export function ScanViewer() {
       )}
 
       {/* Dual viewports (PRIOR left, CURRENT right) */}
-      <div className="flex-1 min-h-0 p-3 flex gap-3">
+      <div className="flex-1 min-h-0 p-3.5 flex gap-3.5">
         {!currentOnly && (
           <Viewport
             role="prior"
@@ -481,14 +482,14 @@ export function ScanViewer() {
       </div>
 
       {/* Single linked slice slider + quick finding jump pills */}
-      <div className="shrink-0 px-4 py-2 bg-dark-surface/90 border-t border-dark-border flex items-center gap-3">
+      <div className="shrink-0 px-4 py-2.5 bg-light-surface border-t border-light-border flex items-center gap-3">
         <div className="flex items-center gap-1">
           <button
             type="button"
             onClick={() => stepSlice(-1)}
             disabled={!currentStudy || currentSlice <= 0}
             aria-label="Previous slice"
-            className="w-6 h-6 rounded bg-dark-surface-2 border border-dark-border text-dark-muted hover:text-dark-text disabled:opacity-35 text-xs flex items-center justify-center"
+            className="w-6 h-6 rounded-md bg-light-subtle border border-light-border-strong text-light-muted hover:text-light-text hover:bg-slate-200/60 disabled:opacity-35 text-xs font-bold flex items-center justify-center transition-colors"
           >
             ‹
           </button>
@@ -497,13 +498,13 @@ export function ScanViewer() {
             onClick={() => stepSlice(1)}
             disabled={!currentStudy || currentSlice >= maxSliceIndex}
             aria-label="Next slice"
-            className="w-6 h-6 rounded bg-dark-surface-2 border border-dark-border text-dark-muted hover:text-dark-text disabled:opacity-35 text-xs flex items-center justify-center"
+            className="w-6 h-6 rounded-md bg-light-subtle border border-light-border-strong text-light-muted hover:text-light-text hover:bg-slate-200/60 disabled:opacity-35 text-xs font-bold flex items-center justify-center transition-colors"
           >
             ›
           </button>
         </div>
 
-        <label htmlFor="linked-slice-slider" className="text-xs text-dark-muted whitespace-nowrap">
+        <label htmlFor="linked-slice-slider" className="text-xs font-semibold text-light-muted whitespace-nowrap">
           {isCrossModality ? "Current slice" : "Linked slice"}
         </label>
         <input
@@ -517,13 +518,13 @@ export function ScanViewer() {
           className="so-slider flex-1"
           aria-label={isCrossModality ? "Current CT slice" : "Linked prior and current slice"}
         />
-        <span className="text-xs text-dark-text font-medium tabular-nums min-w-[64px] text-right">
+        <span className="text-xs text-light-text font-semibold tabular-nums min-w-[68px] text-right">
           {currentSlice + 1} / {sliceCount}
         </span>
 
         {result && result.findings.length > 0 && (
-          <div className="hidden xl:flex items-center gap-1 pl-2 border-l border-dark-border">
-            <span className="text-[11px] text-dark-muted mr-0.5">Findings:</span>
+          <div className="hidden xl:flex items-center gap-1.5 pl-2.5 border-l border-light-border">
+            <span className="text-[11px] font-medium text-light-muted mr-0.5">Findings:</span>
             {result.findings.map((f, idx) => {
               const letter = findingLetter(idx);
               const meta = CHANGE_META[f.change_type];
@@ -535,7 +536,7 @@ export function ScanViewer() {
                   onClick={() => focusFinding(f.finding_id)}
                   title={`${letter}: ${f.title}`}
                   className={`w-5 h-5 rounded-full text-[10px] font-bold flex items-center justify-center transition-transform ${
-                    active ? "scale-110 ring-2 ring-white" : "opacity-80 hover:opacity-100"
+                    active ? "scale-110 ring-2 ring-primary ring-offset-1" : "opacity-85 hover:opacity-100"
                   }`}
                   style={{
                     backgroundColor: meta.markStroke,

@@ -110,7 +110,6 @@ export function CommandBar() {
       await audio.play();
       setStatusMessage("Reading summary aloud.");
     } catch {
-      // Fallback to browser speechSynthesis
       if (typeof window !== "undefined" && "speechSynthesis" in window) {
         const utterance = new SpeechSynthesisUtterance(result.spoken_summary);
         utterance.onend = () => setSpeaking(false);
@@ -128,7 +127,7 @@ export function CommandBar() {
   return (
     <form
       onSubmit={handleSubmit}
-      className="shrink-0 px-3 py-2 bg-dark-surface border-t border-dark-border flex items-center gap-2"
+      className="shrink-0 px-3.5 py-2.5 bg-light-surface border-t border-light-border flex items-center gap-2"
     >
       <div className="flex-1 min-w-0 relative flex items-center">
         <input
@@ -139,14 +138,14 @@ export function CommandBar() {
           onChange={(e) => setAskInput(e.target.value)}
           placeholder="Ask about these studies…"
           aria-label="Ask about these studies"
-          className="w-full h-8 px-3 rounded-sm bg-dark-bg border border-dark-border text-dark-text placeholder:text-dark-muted text-xs focus:border-google-blue"
+          className="w-full h-8.5 py-1.5 px-3.5 rounded-full bg-light-subtle border border-light-border-strong text-light-text placeholder:text-slate-400 text-xs focus:bg-white focus:border-primary transition-colors"
         />
       </div>
 
       <button
         type="submit"
         disabled={askLoading || askInput.trim().length === 0}
-        className="h-8 px-3 rounded-sm bg-primary hover:bg-primary-hover disabled:opacity-45 disabled:cursor-not-allowed text-white text-xs font-medium transition-colors whitespace-nowrap"
+        className="h-8 px-3.5 rounded-full bg-primary hover:bg-primary-hover disabled:opacity-45 disabled:cursor-not-allowed text-white text-xs font-semibold shadow-sm transition-colors whitespace-nowrap"
       >
         {askLoading ? "Asking…" : "Ask"}
       </button>
@@ -155,10 +154,10 @@ export function CommandBar() {
         type="button"
         onClick={() => void handleSpeakClick()}
         aria-pressed={isRecording}
-        className={`h-8 px-2.5 rounded-sm border text-xs font-medium transition-colors whitespace-nowrap flex items-center gap-1.5 ${
+        className={`h-8 px-3 rounded-full border text-xs font-semibold transition-colors whitespace-nowrap flex items-center gap-1.5 ${
           isRecording
-            ? "bg-status-danger/20 border-status-danger text-[#FF8A80]"
-            : "bg-dark-surface-2 border-dark-border text-dark-text hover:bg-dark-border/40"
+            ? "bg-[#FCE8E6] border-[#F6AEA9] text-[#B31412]"
+            : "bg-white border-light-border-strong text-light-text hover:bg-light-subtle"
         }`}
       >
         <svg viewBox="0 0 20 20" className="w-3.5 h-3.5" fill="currentColor" aria-hidden="true">
@@ -173,7 +172,7 @@ export function CommandBar() {
         onClick={() => void handleReadAloud()}
         disabled={!result || isMuted}
         aria-pressed={isSpeaking}
-        className="h-8 px-2.5 rounded-sm bg-dark-surface-2 border border-dark-border text-dark-text hover:bg-dark-border/40 disabled:opacity-45 disabled:cursor-not-allowed text-xs font-medium transition-colors whitespace-nowrap"
+        className="h-8 px-3 rounded-full bg-white border border-light-border-strong text-light-text hover:bg-light-subtle disabled:opacity-45 disabled:cursor-not-allowed text-xs font-semibold transition-colors whitespace-nowrap"
       >
         {isSpeaking ? "Stop audio" : "Read aloud"}
       </button>
@@ -183,10 +182,10 @@ export function CommandBar() {
         onClick={toggleMute}
         aria-label={isMuted ? "Unmute audio" : "Mute audio"}
         aria-pressed={isMuted}
-        className={`h-8 w-8 rounded-sm border flex items-center justify-center transition-colors shrink-0 ${
+        className={`h-8 w-8 rounded-full border flex items-center justify-center transition-colors shrink-0 ${
           isMuted
-            ? "bg-dark-surface-2 border-status-warning text-status-warning"
-            : "bg-dark-surface-2 border-dark-border text-dark-muted hover:text-dark-text"
+            ? "bg-[#FEF7E0] border-[#FDE293] text-[#8D4B00]"
+            : "bg-white border-light-border-strong text-light-muted hover:text-light-text hover:bg-light-subtle"
         }`}
       >
         {isMuted ? (

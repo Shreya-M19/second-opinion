@@ -24,7 +24,7 @@ export const CHANGE_META: Record<ChangeType, ChangeMeta> = {
   new: {
     label: "New",
     tone: "red",
-    badgeClass: "bg-[#EA4335]/20 text-[#FF8A80] border border-[#EA4335]/50",
+    badgeClass: "bg-[#FCE8E6] text-[#B31412] border border-[#F6AEA9]",
     markStroke: "#EA4335",
     pdfFill: [252, 232, 230],
     pdfText: [165, 14, 14],
@@ -32,7 +32,7 @@ export const CHANGE_META: Record<ChangeType, ChangeMeta> = {
   larger: {
     label: "Larger",
     tone: "red",
-    badgeClass: "bg-[#EA4335]/20 text-[#FF8A80] border border-[#EA4335]/50",
+    badgeClass: "bg-[#FCE8E6] text-[#B31412] border border-[#F6AEA9]",
     markStroke: "#EA4335",
     pdfFill: [252, 232, 230],
     pdfText: [165, 14, 14],
@@ -40,7 +40,7 @@ export const CHANGE_META: Record<ChangeType, ChangeMeta> = {
   smaller: {
     label: "Smaller",
     tone: "green",
-    badgeClass: "bg-[#34A853]/20 text-[#81C995] border border-[#34A853]/50",
+    badgeClass: "bg-[#E6F4EA] text-[#137333] border border-[#A8DAB5]",
     markStroke: "#34A853",
     pdfFill: [230, 244, 234],
     pdfText: [19, 115, 51],
@@ -48,7 +48,7 @@ export const CHANGE_META: Record<ChangeType, ChangeMeta> = {
   unchanged: {
     label: "Unchanged",
     tone: "blue",
-    badgeClass: "bg-[#4285F4]/20 text-[#8AB4F8] border border-[#4285F4]/50",
+    badgeClass: "bg-[#E8F0FE] text-[#185ABC] border border-[#AECBFA]",
     markStroke: "#4285F4",
     pdfFill: [232, 240, 254],
     pdfText: [23, 78, 166],
@@ -56,7 +56,7 @@ export const CHANGE_META: Record<ChangeType, ChangeMeta> = {
   still_present: {
     label: "Still present",
     tone: "blue",
-    badgeClass: "bg-[#4285F4]/20 text-[#8AB4F8] border border-[#4285F4]/50",
+    badgeClass: "bg-[#E8F0FE] text-[#185ABC] border border-[#AECBFA]",
     markStroke: "#4285F4",
     pdfFill: [232, 240, 254],
     pdfText: [23, 78, 166],
@@ -64,7 +64,7 @@ export const CHANGE_META: Record<ChangeType, ChangeMeta> = {
   resolved: {
     label: "Resolved",
     tone: "green",
-    badgeClass: "bg-[#34A853]/20 text-[#81C995] border border-[#34A853]/50",
+    badgeClass: "bg-[#E6F4EA] text-[#137333] border border-[#A8DAB5]",
     markStroke: "#34A853",
     pdfFill: [230, 244, 234],
     pdfText: [19, 115, 51],
@@ -72,7 +72,7 @@ export const CHANGE_META: Record<ChangeType, ChangeMeta> = {
   not_seen_before: {
     label: "Not seen before",
     tone: "yellow",
-    badgeClass: "bg-[#FBBC05] text-[#202124] border border-[#F9AB00]",
+    badgeClass: "bg-[#FEF7E0] text-[#8D4B00] border border-[#FDE293]",
     markStroke: "#FBBC05",
     pdfFill: [254, 247, 224],
     pdfText: [32, 33, 36],

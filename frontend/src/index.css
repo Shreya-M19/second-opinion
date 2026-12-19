@@ -3,58 +3,30 @@
 @tailwind utilities;
 
 :root {
-  color-scheme: dark;
-  --so-page-bg: #f6f8fb;
+  color-scheme: light;
+  --so-page-bg: #f4f7fb;
   --so-page-surface: #ffffff;
-  --so-page-border: #dadce0;
-  --so-page-text: #202124;
-  --so-page-muted: #5f6368;
+  --so-page-border: #e2e8f0;
+  --so-page-text: #0f172a;
+  --so-page-muted: #475569;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --so-page-bg: #0b0f17;
-    --so-page-surface: #111827;
-    --so-page-border: #2a3344;
-    --so-page-text: #e8eaed;
-    --so-page-muted: #9aa0a6;
-  }
-}
-
-.so-system-page {
-  color-scheme: light dark;
+body {
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", system-ui, sans-serif;
+  font-size: 13px;
   background-color: var(--so-page-bg);
   color: var(--so-page-text);
 }
 
-.so-system-surface {
-  background-color: var(--so-page-surface);
-  border-color: var(--so-page-border);
-  color: var(--so-page-text);
-}
-
-.so-system-muted {
-  color: var(--so-page-muted);
-}
-
-.so-system-border {
-  border-color: var(--so-page-border);
-}
-
-body {
-  font-family: "Roboto", system-ui, sans-serif;
-  font-size: 13px;
-}
-
 *:focus-visible {
-  outline: 2px solid #4285f4;
+  outline: 2px solid #1967d2;
   outline-offset: 2px;
 }
 
-/* Custom subtle dark scrollbars for workspace panes */
+/* Subtle light scrollbars for workspace panes */
 .so-scroll::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
 }
 
 .so-scroll::-webkit-scrollbar-track {
@@ -62,40 +34,42 @@ body {
 }
 
 .so-scroll::-webkit-scrollbar-thumb {
-  background: #2a3344;
+  background: #cbd5e1;
   border-radius: 9999px;
 }
 
 .so-scroll::-webkit-scrollbar-thumb:hover {
-  background: #3d4a61;
+  background: #94a3b8;
 }
 
-/* Range slider polish for linked slice navigation */
+/* Crisp light-mode range slider for linked slice navigation */
 input[type="range"].so-slider {
   -webkit-appearance: none;
   appearance: none;
-  height: 4px;
-  background: #2a3344;
+  height: 5px;
+  background: #dbe3ee;
   border-radius: 9999px;
 }
 
 input[type="range"].so-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 14px;
-  height: 14px;
+  width: 15px;
+  height: 15px;
   border-radius: 9999px;
-  background: #4285f4;
-  border: 2px solid #0b0f17;
+  background: #1967d2;
+  border: 2px solid #ffffff;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.28);
   cursor: pointer;
 }
 
 input[type="range"].so-slider::-moz-range-thumb {
-  width: 14px;
-  height: 14px;
+  width: 15px;
+  height: 15px;
   border-radius: 9999px;
-  background: #4285f4;
-  border: 2px solid #0b0f17;
+  background: #1967d2;
+  border: 2px solid #ffffff;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.28);
   cursor: pointer;
 }
 
