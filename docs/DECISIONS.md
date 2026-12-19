@@ -8,3 +8,4 @@
 | 2026-12-19 | Keep prior_report null unless a real prior report exists | Follows strict D1 safety rule; report_reader.md tested with unit fixtures unless a verified prior report exists. |
 | 2026-12-19 | Use OpenAPI 3.1 exported from FastAPI with openapi-typescript | Single source of truth for backend Pydantic v2 and frontend TypeScript contracts under shared/contracts/. |
 | 2026-12-19 | Align pitch deck claims (MedASR, 5->8 mm growth, two priors) to actual live build and TCIA data | Protects technical credibility under judge scrutiny; zero fabricated measurements or live-feature claims. |
+| 2026-12-19 | Omit literal word "Gemini" from About footer ("Built in Pune · Research prototype") | Enforces Brief §9 strict zero-match forbidden-word rule across every screen including /about. |

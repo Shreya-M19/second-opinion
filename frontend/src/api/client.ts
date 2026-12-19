@@ -1,0 +1,40 @@
+import type {
+  AskRequest,
+  AskResponse,
+  Case,
+  CaseSummary,
+  ComparisonResult,
+  HealthResponse,
+  ReviewDecision,
+  RunEvent,
+  RunStarted,
+  SavedReport,
+  SessionRequest,
+  SessionResponse,
+  Transcript,
+  WindowPreset,
+} from "./types";
+import { AppFailureError } from "./types";
+
+export interface ApiClient {
+  health(): Promise<HealthResponse>;
+  createSession(input: SessionRequest): Promise<SessionResponse>;
+  deleteSession(): Promise<void>;
+  listCases(): Promise<CaseSummary[]>;
+  getCase(caseId: string): Promise<Case>;
+  sliceUrl(studyId: string, index: number, window: WindowPreset): string;
+  xrayUrl(studyId: string): string;
+  startRun(caseId: string, priorStudyId?: string): Promise<RunStarted>;
+  subscribeRunEvents(
+    runId: string,
+    onEvent: (event: RunEvent) => void,
+    onError?: (err: AppFailureError) => void,
+  ): () => void;
+  choosePrior(runId: string, priorStudyId: string): Promise<RunStarted>;
+  getRunResult(runId: string): Promise<ComparisonResult>;
+  submitReview(runId: string, decisions: ReviewDecision[]): Promise<SavedReport>;
+  speakRun(runId: string): Promise<Blob>;
+  getReport(reportId: string): Promise<SavedReport>;
+  ask(input: AskRequest): Promise<AskResponse>;
+  transcribeVoice(audioBlob: Blob): Promise<Transcript>;
+}
