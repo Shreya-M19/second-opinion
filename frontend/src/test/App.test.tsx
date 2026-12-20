@@ -41,7 +41,7 @@ function renderWithRouter(initialEntry = "/login") {
   );
 }
 
-describe("Second Opinion Frontend (P1)", () => {
+describe("BioImAgent Frontend (P1)", () => {
   beforeEach(() => {
     sessionStorage.clear();
     const mockClient = createMockClient({ stepDelayMs: 10, mockFail: null });
@@ -132,7 +132,7 @@ describe("Second Opinion Frontend (P1)", () => {
     expect(findForbiddenWords(pdfText)).toEqual([]);
 
     const { filename, doc } = generateReportPdf(saved);
-    expect(filename).toMatch(/^SecondOpinion_DEMO-CT-01_\d{8}-\d{4}\.pdf$/);
+    expect(filename).toMatch(/^BioImAgent_DEMO-CT-01_\d{8}-\d{4}\.pdf$/);
     expect(doc.getNumberOfPages()).toBeGreaterThanOrEqual(1);
   });
 

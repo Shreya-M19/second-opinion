@@ -1,14 +1,14 @@
-# Second Opinion · *"What changed since the last scan?"*
+# BioImAgent · *"What changed since the last scan?"*
 
-Every follow-up chest CT is read against earlier scans and reports by manually cross-checking views and dates, where subtle interval changes can be missed. **Second Opinion** pairs follow-up chest CTs side by side with earlier chest CTs (`ct_ct`) or chest X-rays (`xr_ct`), verifies candidate changes with deterministic rules before showing them, and keeps every final accept/edit/reject decision in the radiologist's hands before generating a PDF comparison report.
+Every follow-up chest CT is read against earlier scans and reports by manually cross-checking views and dates, where subtle interval changes can be missed. **BioImAgent** pairs follow-up chest CTs side by side with earlier chest CTs (`ct_ct`) or chest X-rays (`xr_ct`), verifies candidate changes with deterministic rules before showing them, and keeps every final accept/edit/reject decision in the radiologist's hands before generating a PDF comparison report.
 
-> **Safety & Research Notice:** Second Opinion is a hackathon research prototype built with public, de-identified imaging data. It is **not** a medical device, never diagnoses or suggests treatment, and must **not** be used for clinical decisions.
+> **Safety & Research Notice:** BioImAgent is a hackathon research prototype built with public, de-identified imaging data. It is **not** a medical device, never diagnoses or suggests treatment, and must **not** be used for clinical decisions.
 
 ---
 
 ## Google Stack & Architecture
 
-| Technology | Role in Second Opinion |
+| Technology | Role in BioImAgent |
 |---|---|
 | **Google ADK (`google-adk`)** | Orchestrates the sequential, parallel (`ReportReader` + `ImagingDispatcher`), and bounded verification loop (`Comparison` + `Verifier`, max 1 retry) workflow (`RUN_MAX_STEPS=8`). |
 | **Gemini API (`google-genai`)** | Multimodal single-study scan reading (`IMAGE_PROVIDER=gemini`), structured JSON comparison, semantic verification, report drafting, Case Q&A, speech transcription (`MODEL_TRANSCRIBE`), and spoken run summaries (`MODEL_TTS`). |

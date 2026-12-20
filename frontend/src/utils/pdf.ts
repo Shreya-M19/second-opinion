@@ -57,7 +57,7 @@ export function buildReportPdfModel(report: SavedReport): ReportPdfModel {
   const stamp = formatReportFilenameTimestamp(report.saved_at);
 
   return {
-    title: "Second Opinion · Comparison report",
+    title: "BioImAgent · Comparison report",
     caseId: report.case_id,
     savedAtIst: formatIstDateTime(report.saved_at),
     reviewerName: report.reviewer_name,
@@ -68,7 +68,7 @@ export function buildReportPdfModel(report: SavedReport): ReportPdfModel {
     heldBack: report.held_back.map((h) => ({ title: h.title, reason: h.reason })),
     rejectedSummary,
     footerText,
-    filename: `SecondOpinion_${report.case_id}_${stamp}.pdf`,
+    filename: `BioImAgent_${report.case_id}_${stamp}.pdf`,
   };
 }
 

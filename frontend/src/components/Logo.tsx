@@ -57,7 +57,7 @@ export function Logo({ className = "w-8 h-8", showWordmark = true }: LogoProps) 
           strokeLinecap="round"
         />
       </svg>
-      {showWordmark && <span className="font-bold text-base tracking-tight">Second Opinion</span>}
+      {showWordmark && <span className="font-bold text-base tracking-tight">BioImAgent</span>}
     </span>
   );
 }

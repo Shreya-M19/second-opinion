@@ -22,7 +22,7 @@ export function TopBar({ caseTitle }: TopBarProps) {
   return (
     <header className="h-13 py-2 shrink-0 px-4 bg-light-surface border-b border-light-border text-light-text flex items-center justify-between gap-4 shadow-[0_1px_2px_rgba(15,23,42,0.03)] z-10">
       <div className="flex items-center gap-3 min-w-0">
-        <Link to="/" className="text-light-text hover:opacity-85 shrink-0" aria-label="Second Opinion home">
+        <Link to="/" className="text-light-text hover:opacity-85 shrink-0" aria-label="BioImAgent home">
           <Logo className="w-7 h-7" />
         </Link>
         {caseTitle && (

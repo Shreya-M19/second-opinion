@@ -1,6 +1,6 @@
 import type { ChangeType, FailureMessageKey, Measurement, RunStepKey } from "../api/types";
 
-export const APP_TITLE = "Second Opinion";
+export const APP_TITLE = "BioImAgent";
 export const AI_DRAFT_LABEL = "AI draft · Review required";
 export const RESEARCH_FINE_PRINT =
   "Research demo with public, de-identified images. Not for clinical decisions.";

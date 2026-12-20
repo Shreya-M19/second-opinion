@@ -68,7 +68,7 @@ export function AboutPage() {
             A second pair of eyes that remembers the last scan.
           </h1>
           <p className="text-sm text-light-muted max-w-2xl leading-relaxed">
-            Second Opinion helps radiologists answer one focused question during follow-up chest imaging: what changed since the earlier study?
+            BioImAgent helps radiologists answer one focused question during follow-up chest imaging: what changed since the earlier study?
           </p>
         </div>
       </header>
@@ -78,7 +78,7 @@ export function AboutPage() {
         <section className="rounded-xl border border-light-border bg-light-surface p-6 shadow-card space-y-2">
           <h2 className="text-base font-bold text-light-text">Why it exists</h2>
           <p className="text-sm text-light-muted leading-relaxed">
-            Comparing follow-up chest scans against earlier studies and reports takes careful manual cross-checking across views and dates. Second Opinion lines up both scans side by side, highlights candidate changes with their exact source slices, and keeps every final decision in the reviewer’s hands.
+            Comparing follow-up chest scans against earlier studies and reports takes careful manual cross-checking across views and dates. BioImAgent lines up both scans side by side, highlights candidate changes with their exact source slices, and keeps every final decision in the reviewer’s hands.
           </p>
         </section>
 

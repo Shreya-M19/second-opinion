@@ -157,7 +157,7 @@ export function LoginPage() {
 
         <div className="pt-8 text-xs text-light-muted flex items-center justify-between">
           <Link to="/about" className="text-primary hover:underline font-semibold">
-            About Second Opinion →
+            About BioImAgent →
           </Link>
         </div>
       </section>
@@ -279,7 +279,7 @@ export function LoginPage() {
 
           <div className="text-xs pt-0.5">
             <Link to="/about" className="text-primary hover:underline font-semibold">
-              About Second Opinion
+              About BioImAgent
             </Link>
           </div>
         </div>
