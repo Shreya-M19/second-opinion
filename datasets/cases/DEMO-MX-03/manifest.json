@@ -1,0 +1,51 @@
+{
+  "case_id": "DEMO-MX-03",
+  "title": "Prior Chest X-ray vs Chest CT (LIDC-0006)",
+  "current_study_id": "lidc-0006-ct-cur",
+  "prior_study_ids": [
+    "lidc-0006-xr-pri"
+  ],
+  "reason_for_exam": "Follow-up chest CT compared qualitatively with earlier frontal chest X-ray.",
+  "patient": {
+    "display_id": "LIDC-0006",
+    "label": "TCIA Subject LIDC-IDRI-0006",
+    "age_sex": "Adult \u00b7 De-identified",
+    "cohort": "LIDC-IDRI Cross-Modality (DX \u2192 CT)",
+    "clinical_note": "Frontal chest radiograph followed by 133-slice 2.5 mm thoracic CT."
+  },
+  "studies": [
+    {
+      "study_id": "lidc-0006-xr-pri",
+      "case_id": "DEMO-MX-03",
+      "role": "prior",
+      "modality": "XR",
+      "date": "2000-01-01",
+      "description": "Frontal Chest X-ray (DX)",
+      "slice_count": null,
+      "pixel_spacing_mm": null,
+      "slice_thickness_mm": null
+    },
+    {
+      "study_id": "lidc-0006-ct-cur",
+      "case_id": "DEMO-MX-03",
+      "role": "current",
+      "modality": "CT",
+      "date": "2000-01-01",
+      "description": "Follow-up Chest CT",
+      "slice_count": 133,
+      "pixel_spacing_mm": [
+        0.625,
+        0.625
+      ],
+      "slice_thickness_mm": 2.5
+    }
+  ],
+  "prior_report": null,
+  "slice_map": {},
+  "slice_map_method": null,
+  "body_part": "chest",
+  "patient_key": "95e816e133ef",
+  "tcia_date_clamped": true,
+  "ground_truth": [],
+  "demo_annotations": []
+}

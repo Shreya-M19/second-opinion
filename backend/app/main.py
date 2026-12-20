@@ -158,6 +158,8 @@ def create_app(
     @app.exception_handler(StarletteHTTPException)
     async def http_exception_handler(request: Request, exc: StarletteHTTPException) -> JSONResponse:
         del request
+        if isinstance(exc.detail, dict) and "message_key" in exc.detail:
+            return JSONResponse(status_code=exc.status_code, content=exc.detail)
         key = (
             FailureMessageKey.ANALYSIS_UNAVAILABLE
             if exc.status_code == status.HTTP_503_SERVICE_UNAVAILABLE

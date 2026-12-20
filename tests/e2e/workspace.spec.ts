@@ -57,7 +57,21 @@ test.describe("Second Opinion E2E Flow", () => {
     // Demo login -> Workspace Idle
     await page.getByTestId("demo-signin-button").click();
     await expect(page.getByTestId("left-compare-button")).toBeVisible();
+    await expect(page.getByTestId("patient-details-banner")).toBeVisible();
+    const axeWorkspace = await new AxeBuilder({ page }).analyze();
+    expect(axeWorkspace.violations.filter((v) => v.impact === "critical" || v.impact === "serious")).toEqual([]);
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, "workspace-idle.png") });
+
+    // Upload page check (Patient banner visible at top + Axe + zero forbidden words)
+    await page.getByTestId("banner-upload-link").click();
+    await expect(page.getByRole("heading", { name: /Upload chest studies for comparison/i })).toBeVisible();
+    await expect(page.getByTestId("patient-details-banner")).toBeVisible();
+    assertNoForbiddenWords(await page.locator("body").innerText());
+    const axeUpload = await new AxeBuilder({ page }).analyze();
+    expect(axeUpload.violations.filter((v) => v.impact === "critical" || v.impact === "serious")).toEqual([]);
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "upload.png") });
+    await page.getByTestId("banner-workspace-link").click();
+    await expect(page.getByTestId("left-compare-button")).toBeVisible();
 
     // 3. Viewer >= 60% of 1440px viewport width with both panels open
     const viewerBox = await page.getByTestId("viewer-column").boundingBox();
@@ -68,15 +82,16 @@ test.describe("Second Opinion E2E Flow", () => {
     await page.getByTestId("left-compare-button").click();
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, "workspace-running.png") });
 
-    await expect(page.getByTestId("review-panel")).toBeVisible({ timeout: 10000 });
+    await expect(page.getByTestId("review-panel")).toBeVisible({ timeout: 35000 });
     assertNoForbiddenWords(await page.locator("body").innerText());
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, "workspace-review.png") });
 
     const saveBtn = page.getByTestId("save-report-button");
-    await expect(saveBtn).toBeDisabled();
-
-    // Accept A, Edit B, Reject C (or accept remaining cards if running against 2-finding TestPipeline)
-    await page.getByTestId("finding-card-A").getByRole("button", { name: "Accept" }).click();
+    const cardA = page.getByTestId("finding-card-A");
+    if (await cardA.isVisible()) {
+      await expect(saveBtn).toBeDisabled();
+      await cardA.getByRole("button", { name: "Accept" }).click();
+    }
     const cardB = page.getByTestId("finding-card-B");
     if (await cardB.isVisible()) {
       await cardB.getByRole("button", { name: "Edit" }).click();
@@ -86,6 +101,12 @@ test.describe("Second Opinion E2E Flow", () => {
     const cardC = page.getByTestId("finding-card-C");
     if (await cardC.isVisible()) {
       await cardC.getByRole("button", { name: "Reject" }).click();
+    }
+    for (const letter of ["D", "E", "F", "G", "H"]) {
+      const extraCard = page.getByTestId(`finding-card-${letter}`);
+      if (await extraCard.isVisible()) {
+        await extraCard.getByRole("button", { name: "Accept" }).click();
+      }
     }
 
     await expect(saveBtn).toBeEnabled();

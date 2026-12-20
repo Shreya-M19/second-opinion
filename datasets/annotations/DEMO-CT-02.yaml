@@ -1,0 +1,26 @@
+title: "Chest CT · 3-Year Serial Follow-up (201288)"
+reason_for_exam: "Year-2 follow-up chest CT with both baseline (1999) and Year-1 (2000) prior scans available."
+patient:
+  display_id: "NLST-201288"
+  label: "TCIA Participant 201288"
+  age_sex: "Adult · De-identified"
+  cohort: "NLST Longitudinal Chest CT (3 Timepoints)"
+  clinical_note: "Two earlier thoracic CT exams available; compare against either Year-1 or Baseline."
+studies:
+  - study_id: "nlst-201288-pri-2000"
+    role: prior
+    modality: CT
+    raw_path: "nlst/NLST/201288/01-02-2000-NA-NLST-ACRIN-59954/2.000000-1OPASESEN16B30f310212037.5251.5-93597"
+    description: "Year-1 Interim Chest CT"
+  - study_id: "nlst-201288-pri-1999"
+    role: prior
+    modality: CT
+    raw_path: "nlst/NLST/201288/01-02-1999-NA-NLST-ACRIN-39865/3.000000-0OPAGELSQXSTANDARD3102.51204026.71.5-15777"
+    description: "Baseline Chest CT"
+  - study_id: "nlst-201288-cur-2001"
+    role: current
+    modality: CT
+    raw_path: "nlst/NLST/201288/01-02-2001-NA-NLST-ACRIN-73851/2.000000-2OPASESEN16B30f310212037.5251.5-55785"
+    description: "Year-2 Follow-up Chest CT"
+ground_truth: []
+demo_annotations: []

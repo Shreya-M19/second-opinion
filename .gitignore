@@ -25,10 +25,12 @@ node_modules/
 frontend/dist/
 frontend/playwright-report/
 frontend/test-results/
+docs/ui/screenshots/
 .vite/
 
 # Datasets and model artifacts (keep manifests only)
 datasets/raw/
+datasets/cases/UPLOAD-*/
 datasets/cases/**/*.jpg
 datasets/cases/**/*.jpeg
 datasets/cases/**/*.png

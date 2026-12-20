@@ -12,6 +12,7 @@ import type {
   SessionRequest,
   SessionResponse,
   Transcript,
+  UploadCaseInput,
   WindowPreset,
 } from "./types";
 import { AppFailureError } from "./types";
@@ -22,6 +23,7 @@ export interface ApiClient {
   deleteSession(): Promise<void>;
   listCases(): Promise<CaseSummary[]>;
   getCase(caseId: string): Promise<Case>;
+  uploadCase(input: UploadCaseInput): Promise<Case>;
   sliceUrl(studyId: string, index: number, window: WindowPreset): string;
   xrayUrl(studyId: string): string;
   startRun(caseId: string, priorStudyId?: string): Promise<RunStarted>;

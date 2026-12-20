@@ -1,6 +1,12 @@
-title: "Prior Chest X-ray vs Chest CT"
+title: "Prior Chest X-ray vs Chest CT (LIDC-0004)"
 reason_for_exam: "Follow-up chest CT compared qualitatively with earlier frontal chest radiograph."
 tcia_date_clamped: true
+patient:
+  display_id: "LIDC-0004"
+  label: "TCIA Subject LIDC-IDRI-0004"
+  age_sex: "Adult · De-identified"
+  cohort: "LIDC-IDRI Cross-Modality (CR → CT)"
+  clinical_note: "Frontal computed radiograph followed by thin-section 1.25 mm thoracic CT."
 studies:
   - study_id: "lidc-0004-xr-pri"
     role: prior
@@ -12,7 +18,6 @@ studies:
     modality: CT
     raw_path: "lidc/LIDC-IDRI/LIDC-IDRI-0004/01-01-2000-NA-NA-91780/3000534.000000-NA-58228"
     description: "Follow-up Chest CT"
-# Extracted directly from official LIDC-IDRI-0004 radiologist XML (074.xml, Nodule 001 at z=-232.5 -> slice_index 166):
 ground_truth:
   - lesion_id: "Nodule 001"
     region: "right lower lobe"

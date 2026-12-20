@@ -50,6 +50,16 @@ export function TopBar({ caseTitle }: TopBarProps) {
           Workspace
         </Link>
         <Link
+          to="/upload"
+          className={`px-3 py-1 rounded-md text-xs font-semibold transition-colors ${
+            location.pathname === "/upload"
+              ? "bg-white text-primary shadow-sm border border-light-border/80"
+              : "text-light-muted hover:text-light-text"
+          }`}
+        >
+          Upload scans
+        </Link>
+        <Link
           to="/about"
           className={`px-3 py-1 rounded-md text-xs font-semibold transition-colors ${
             location.pathname === "/about"

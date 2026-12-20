@@ -7,6 +7,7 @@ import { setAuthAdapterForTests } from "../auth";
 import { ProtectedRoute } from "../components/ProtectedRoute";
 import { AboutPage } from "../pages/AboutPage";
 import { LoginPage } from "../pages/LoginPage";
+import { UploadPage } from "../pages/UploadPage";
 import { WorkspacePage } from "../pages/WorkspacePage";
 import { useWorkspaceStore } from "../store/useWorkspaceStore";
 import { encodePcmToWav } from "../utils/audio";
@@ -19,6 +20,14 @@ function renderWithRouter(initialEntry = "/login") {
       <Routes>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/about" element={<AboutPage />} />
+        <Route
+          path="/upload"
+          element={
+            <ProtectedRoute>
+              <UploadPage />
+            </ProtectedRoute>
+          }
+        />
         <Route
           path="/"
           element={
@@ -188,5 +197,53 @@ describe("Second Opinion Frontend (P1)", () => {
     expect(view.getUint16(22, true)).toBe(1); // mono
     expect(view.getUint32(24, true)).toBe(16000); // 16 kHz
     expect(view.getUint16(34, true)).toBe(16); // 16-bit
+  });
+
+  it("displays top patient details banner, validates upload form, uploads studies, and opens in workspace with zero forbidden words", async () => {
+    const { container } = renderWithRouter("/login");
+    fireEvent.click(screen.getByTestId("demo-signin-button"));
+    await screen.findByTestId("left-compare-button");
+
+    // Patient banner is visible at top of Workspace
+    const wsBanner = screen.getByTestId("patient-details-banner");
+    expect(wsBanner).toHaveTextContent("NLST-205235");
+
+    // Navigate to Upload page via top banner button
+    fireEvent.click(screen.getByTestId("banner-upload-link"));
+    expect(
+      await screen.findByRole("heading", { name: /Upload chest studies for comparison/i }),
+    ).toBeInTheDocument();
+    expect(findForbiddenWords(container.textContent ?? "")).toEqual([]);
+
+    // Live patient banner at top updates as Patient ID changes
+    fireEvent.change(screen.getByLabelText("Patient ID"), {
+      target: { value: "PT-9090" },
+    });
+    expect(screen.getByTestId("patient-banner-id")).toHaveTextContent("PT-9090");
+
+    // Submitting without files shows clinical validation error
+    fireEvent.click(screen.getByTestId("upload-submit-button"));
+    expect(await screen.findByTestId("upload-error")).toBeInTheDocument();
+
+    // Attach prior and current files and submit
+    const priorInput = document.getElementById("prior-files-input") as HTMLInputElement;
+    const currentInput = document.getElementById("current-files-input") as HTMLInputElement;
+    const filePri = new File([new Uint8Array([1, 2, 3])], "prior_01.dcm", {
+      type: "application/dicom",
+    });
+    const fileCur = new File([new Uint8Array([4, 5, 6])], "current_01.dcm", {
+      type: "application/dicom",
+    });
+    fireEvent.change(priorInput, { target: { files: [filePri] } });
+    fireEvent.change(currentInput, { target: { files: [fileCur] } });
+
+    fireEvent.click(screen.getByTestId("upload-submit-button"));
+
+    // Navigates back to Workspace with newly uploaded patient active in top banner
+    await screen.findByTestId("left-compare-button");
+    await waitFor(() => {
+      expect(screen.getByTestId("patient-banner-id")).toHaveTextContent("PT-9090");
+    });
+    expect(findForbiddenWords(container.textContent ?? "")).toEqual([]);
   });
 });

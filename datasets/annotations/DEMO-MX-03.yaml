@@ -1,0 +1,22 @@
+title: "Prior Chest X-ray vs Chest CT (LIDC-0006)"
+reason_for_exam: "Follow-up chest CT compared qualitatively with earlier frontal chest X-ray."
+tcia_date_clamped: true
+patient:
+  display_id: "LIDC-0006"
+  label: "TCIA Subject LIDC-IDRI-0006"
+  age_sex: "Adult · De-identified"
+  cohort: "LIDC-IDRI Cross-Modality (DX → CT)"
+  clinical_note: "Frontal chest radiograph followed by 133-slice 2.5 mm thoracic CT."
+studies:
+  - study_id: "lidc-0006-xr-pri"
+    role: prior
+    modality: XR
+    raw_path: "lidc/LIDC-IDRI/LIDC-IDRI-0006/01-01-2000-NA-NA-15339/3000974.000000-NA-44874"
+    description: "Frontal Chest X-ray (DX)"
+  - study_id: "lidc-0006-ct-cur"
+    role: current
+    modality: CT
+    raw_path: "lidc/LIDC-IDRI/LIDC-IDRI-0006/01-01-2000-NA-NA-92500/3000556.000000-NA-20957"
+    description: "Follow-up Chest CT"
+ground_truth: []
+demo_annotations: []

@@ -21,6 +21,7 @@ import type {
   SessionRequest,
   SessionResponse,
   Transcript,
+  UploadCaseInput,
   WindowPreset,
 } from "./types";
 import { AppFailureError } from "./types";
@@ -112,6 +113,13 @@ function createBaseCases(includeSecondPrior: boolean): Case[] {
       current_study_id: "STD-CT-01-CUR",
       prior_study_ids: ctPriorIds,
       reason_for_exam: "Follow-up chest CT for comparison with earlier scan.",
+      patient: {
+        display_id: "NLST-205235",
+        label: "TCIA Participant 205235",
+        age_sex: "Adult · De-identified",
+        cohort: "NLST Longitudinal Chest CT",
+        clinical_note: "Serial low-dose thoracic CT follow-up.",
+      },
       studies: [
         {
           study_id: "STD-CT-01-CUR",
@@ -135,6 +143,13 @@ function createBaseCases(includeSecondPrior: boolean): Case[] {
       current_study_id: "STD-MX-01-CUR",
       prior_study_ids: ["STD-MX-01-PRI"],
       reason_for_exam: "Follow-up chest CT compared with earlier chest X-ray.",
+      patient: {
+        display_id: "LIDC-0004",
+        label: "TCIA Subject LIDC-IDRI-0004",
+        age_sex: "Adult · De-identified",
+        cohort: "LIDC-IDRI Cross-Modality (XR → CT)",
+        clinical_note: "Frontal chest radiograph followed by thin-section chest CT.",
+      },
       studies: [
         {
           study_id: "STD-MX-01-CUR",
@@ -374,13 +389,14 @@ export function createMockClient(options: MockClientOptions = {}): ApiClient {
   const runs = new Map<string, MockRunState>();
   const reports = new Map<string, SavedReport>();
   const timers = new Set<ReturnType<typeof setTimeout>>();
+  const uploadedCases: Case[] = [];
 
   function getActiveFailMode(): MockFailMode {
     return options.mockFail !== undefined ? options.mockFail : readMockFailFromUrl();
   }
 
   function getCases(): Case[] {
-    return createBaseCases(getActiveFailMode() === "two_priors");
+    return [...uploadedCases, ...createBaseCases(getActiveFailMode() === "two_priors")];
   }
 
   function schedule(fn: () => void, ms: number): ReturnType<typeof setTimeout> {
@@ -488,6 +504,7 @@ export function createMockClient(options: MockClientOptions = {}): ApiClient {
         current_study_id: c.current_study_id,
         prior_study_ids: c.prior_study_ids,
         reason_for_exam: c.reason_for_exam,
+        patient: c.patient ?? null,
       }));
     },
 
@@ -497,6 +514,83 @@ export function createMockClient(options: MockClientOptions = {}): ApiClient {
         throw new AppFailureError(404, "internal", "Case not found");
       }
       return found;
+    },
+
+    async uploadCase(input: UploadCaseInput): Promise<Case> {
+      if (input.priorFiles.length === 0 || input.currentFiles.length === 0) {
+        throw new AppFailureError(400, "not_comparable", "Select both prior and current study files.");
+      }
+      const pDate = input.priorDate || "2024-06-01";
+      const cDate = input.currentDate || "2025-11-15";
+      if (pDate >= cDate && !(pDate === cDate && input.priorModality === "XR")) {
+        throw new AppFailureError(
+          400,
+          "not_comparable",
+          "Prior study date must be earlier than current study date.",
+        );
+      }
+      const nextNum = uploadedCases.length + 1;
+      const caseId = `UPLOAD-DEMO-0${nextNum}`;
+      const priorId = `${caseId.toLowerCase()}-pri`;
+      const currentId = `${caseId.toLowerCase()}-cur`;
+      const currentSlices = Math.max(1, input.currentFiles.length);
+      const priorSlices = input.priorModality === "XR" ? null : Math.max(1, input.priorFiles.length);
+      const displayId = input.patientDisplayId.trim() || `PT-0${nextNum}`;
+
+      const created: Case = {
+        case_id: caseId,
+        title: input.title.trim() || `Uploaded Chest Follow-up (${displayId})`,
+        current_study_id: currentId,
+        prior_study_ids: [priorId],
+        reason_for_exam:
+          input.reasonForExam.trim() || "Follow-up chest scan uploaded for longitudinal comparison.",
+        patient: {
+          display_id: displayId,
+          label: input.patientLabel?.trim() || `Patient ${displayId}`,
+          age_sex: input.patientAgeSex?.trim() || "De-identified",
+          cohort: "Uploaded Study Pair",
+          clinical_note: input.reasonForExam.trim() || null,
+        },
+        studies: [
+          {
+            study_id: priorId,
+            case_id: caseId,
+            role: "prior",
+            modality: input.priorModality,
+            date: pDate,
+            description:
+              input.priorDescription?.trim() ||
+              (input.priorModality === "XR" ? "Prior Chest X-ray" : "Prior Chest CT"),
+            slice_count: priorSlices,
+            pixel_spacing_mm:
+              input.priorModality === "XR"
+                ? null
+                : [input.pixelSpacingMm ?? 0.7, input.pixelSpacingMm ?? 0.7],
+            slice_thickness_mm: input.priorModality === "XR" ? null : (input.sliceThicknessMm ?? 2.5),
+          },
+          {
+            study_id: currentId,
+            case_id: caseId,
+            role: "current",
+            modality: "CT",
+            date: cDate,
+            description: input.currentDescription?.trim() || "Follow-up Chest CT",
+            slice_count: currentSlices,
+            pixel_spacing_mm: [input.pixelSpacingMm ?? 0.7, input.pixelSpacingMm ?? 0.7],
+            slice_thickness_mm: input.sliceThicknessMm ?? 2.5,
+          },
+        ],
+        prior_report: input.priorReportText?.trim()
+          ? {
+              study_id: priorId,
+              text: input.priorReportText.trim(),
+              source: "Uploaded prior report",
+            }
+          : null,
+        slice_map: input.priorModality === "CT" ? buildSliceMap([priorId], currentSlices) : {},
+      };
+      uploadedCases.unshift(created);
+      return created;
     },
 
     sliceUrl(_studyId: string, _index: number, window: WindowPreset): string {

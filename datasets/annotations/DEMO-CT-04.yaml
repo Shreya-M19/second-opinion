@@ -1,0 +1,21 @@
+title: "Chest CT · Standard 2.5 mm Follow-up (125643)"
+reason_for_exam: "Routine annual thoracic CT follow-up compared with prior baseline study."
+patient:
+  display_id: "NLST-125643"
+  label: "TCIA Participant 125643"
+  age_sex: "Adult · De-identified"
+  cohort: "NLST LSS Longitudinal Chest CT"
+  clinical_note: "Standard 2.5 mm axial thoracic CT comparison."
+studies:
+  - study_id: "nlst-125643-pri"
+    role: prior
+    modality: CT
+    raw_path: "nlst/NLST/125643/01-02-1999-NA-NLST-LSS-48413/2.000000-0OPAGELSQXD3402.5120.00000064.00.11.5-09758"
+    description: "Baseline Chest CT"
+  - study_id: "nlst-125643-cur"
+    role: current
+    modality: CT
+    raw_path: "nlst/NLST/125643/01-02-2000-NA-NLST-LSS-26343/2.000000-1OPAGELSQXD3602.5120.00000048.00.01.5-81619"
+    description: "Follow-up Chest CT"
+ground_truth: []
+demo_annotations: []

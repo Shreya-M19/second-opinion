@@ -125,9 +125,17 @@ def _prepare_ct(series_dir: Path, study_out: Path) -> tuple[dict[str, Any], list
 
 def _prepare_xr(series_dir: Path, study_out: Path) -> tuple[dict[str, Any], str]:
     datasets = _load_series_datasets(series_dir)
-    if len(datasets) != 1:
-        raise ValueError(f"Expected 1 chest X-ray image in {series_dir}, found {len(datasets)}")
-    ds = datasets[0]
+    if len(datasets) > 1:
+        frontal = [
+            d
+            for d in datasets
+            if str(getattr(d, "ViewPosition", "")).upper() in {"PA", "AP"}
+        ]
+        pool = frontal if frontal else datasets
+        pool.sort(key=lambda d: int(getattr(d, "InstanceNumber", 1) or 1))
+        ds = pool[0]
+    else:
+        ds = datasets[0]
     patient_key = _patient_key(ds)
     arr = apply_voi_lut(ds.pixel_array, ds).astype(np.float32)
     arr -= arr.min()
@@ -234,8 +242,9 @@ def build_case(case_id: str, config_path: Path) -> Path:
         "current_study_id": current_study["study_id"],
         "prior_study_ids": prior_ids,
         "reason_for_exam": cfg["reason_for_exam"],
+        "patient": cfg.get("patient"),
         "studies": studies_out,
-        "prior_report": None,  # Keep null unless a verified real prior report exists
+        "prior_report": cfg.get("prior_report"),
         "slice_map": slice_map,
         "slice_map_method": "nearest_z" if slice_map else None,
         "body_part": "chest",

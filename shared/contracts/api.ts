@@ -56,6 +56,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/cases/upload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Upload Case */
+        post: operations["upload_case_api_cases_upload_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/cases/{case_id}": {
         parameters: {
             query?: never;
@@ -289,6 +306,83 @@ export interface components {
             /** Message */
             message?: string | null;
         };
+        /** Body_upload_case_api_cases_upload_post */
+        Body_upload_case_api_cases_upload_post: {
+            /** Prior Files */
+            prior_files: string[];
+            /** Current Files */
+            current_files: string[];
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+            /**
+             * Patient Display Id
+             * @default
+             */
+            patient_display_id: string;
+            /**
+             * Patient Label
+             * @default
+             */
+            patient_label: string;
+            /**
+             * Patient Age Sex
+             * @default
+             */
+            patient_age_sex: string;
+            /**
+             * Reason For Exam
+             * @default Follow-up chest scan for interval comparison.
+             */
+            reason_for_exam: string;
+            /**
+             * Prior Modality
+             * @default CT
+             */
+            prior_modality: string;
+            /**
+             * Current Modality
+             * @default CT
+             */
+            current_modality: string;
+            /**
+             * Prior Date
+             * @default
+             */
+            prior_date: string;
+            /**
+             * Current Date
+             * @default
+             */
+            current_date: string;
+            /**
+             * Prior Description
+             * @default
+             */
+            prior_description: string;
+            /**
+             * Current Description
+             * @default
+             */
+            current_description: string;
+            /**
+             * Prior Report Text
+             * @default
+             */
+            prior_report_text: string;
+            /**
+             * Pixel Spacing Mm
+             * @default 0.7
+             */
+            pixel_spacing_mm: number;
+            /**
+             * Slice Thickness Mm
+             * @default 2.5
+             */
+            slice_thickness_mm: number;
+        };
         /** Case */
         Case: {
             /** Case Id */
@@ -301,6 +395,7 @@ export interface components {
             prior_study_ids: string[];
             /** Reason For Exam */
             reason_for_exam: string;
+            patient?: components["schemas"]["PatientSummary"] | null;
             /** Studies */
             studies: components["schemas"]["Study"][];
             prior_report?: components["schemas"]["PriorReport"] | null;
@@ -321,6 +416,7 @@ export interface components {
             prior_study_ids: string[];
             /** Reason For Exam */
             reason_for_exam: string;
+            patient?: components["schemas"]["PatientSummary"] | null;
         };
         /**
          * ChangeType
@@ -446,6 +542,19 @@ export interface components {
          * @enum {string}
          */
         Modality: "CT" | "XR";
+        /** PatientSummary */
+        PatientSummary: {
+            /** Display Id */
+            display_id: string;
+            /** Label */
+            label: string;
+            /** Age Sex */
+            age_sex?: string | null;
+            /** Cohort */
+            cohort?: string | null;
+            /** Clinical Note */
+            clinical_note?: string | null;
+        };
         /** Point */
         Point: {
             /** X */
@@ -724,6 +833,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CaseSummary"][];
+                };
+            };
+        };
+    };
+    upload_case_api_cases_upload_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_case_api_cases_upload_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Case"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

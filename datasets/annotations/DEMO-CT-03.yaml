@@ -1,0 +1,21 @@
+title: "Chest CT · Thin-Slice 1.25 mm Follow-up (201452)"
+reason_for_exam: "Thin-section 1.25 mm annual chest CT follow-up for pulmonary parenchymal comparison."
+patient:
+  display_id: "NLST-201452"
+  label: "TCIA Participant 201452"
+  age_sex: "Adult · De-identified"
+  cohort: "NLST Longitudinal Chest CT"
+  clinical_note: "Contiguous 1.25 mm thin-slice thoracic CT series across baseline and annual follow-up."
+studies:
+  - study_id: "nlst-201452-pri"
+    role: prior
+    modality: CT
+    raw_path: "nlst/NLST/201452/01-02-1999-NA-NLST-ACRIN-12841/2.000000-0OPAGELSULTSTANDARD4541.21206044.41.4-33544"
+    description: "Baseline Thin-Slice Chest CT"
+  - study_id: "nlst-201452-cur"
+    role: current
+    modality: CT
+    raw_path: "nlst/NLST/201452/01-02-2000-NA-NLST-ACRIN-90955/2.000000-1OPAGELS16STANDARD3941.21207050.91.4-78816"
+    description: "Follow-up Thin-Slice Chest CT"
+ground_truth: []
+demo_annotations: []

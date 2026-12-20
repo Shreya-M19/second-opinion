@@ -16,6 +16,7 @@ export type IncludedFinding = components["schemas"]["IncludedFinding"];
 export type Laterality = components["schemas"]["Laterality"];
 export type Measurement = components["schemas"]["Measurement"];
 export type Modality = components["schemas"]["Modality"];
+export type PatientSummary = components["schemas"]["PatientSummary"];
 export type Point = components["schemas"]["Point"];
 export type PriorChoice = components["schemas"]["PriorChoice"];
 export type PriorChoiceOption = components["schemas"]["PriorChoiceOption"];
@@ -36,6 +37,25 @@ export type StudyRole = components["schemas"]["StudyRole"];
 export type Transcript = components["schemas"]["Transcript"];
 
 export type WindowPreset = "lung" | "soft";
+
+export interface UploadCaseInput {
+  title: string;
+  patientDisplayId: string;
+  patientLabel?: string;
+  patientAgeSex?: string;
+  reasonForExam: string;
+  priorModality: "CT" | "XR";
+  currentModality: "CT";
+  priorDate?: string;
+  currentDate?: string;
+  priorDescription?: string;
+  currentDescription?: string;
+  priorReportText?: string;
+  pixelSpacingMm?: number;
+  sliceThicknessMm?: number;
+  priorFiles: File[];
+  currentFiles: File[];
+}
 
 export class AppFailureError extends Error {
   readonly status: number;

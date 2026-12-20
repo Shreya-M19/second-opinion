@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from app.schemas import Case, CaseSummary, PriorReport, Study
+from app.schemas import Case, CaseSummary, PatientSummary, PriorReport, Study
 
 _SAFE_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$")
 _DEFAULT_CACHE_SIZE = 256
@@ -60,6 +60,7 @@ class InternalCase:
     prior_study_ids: list[str]
     reason_for_exam: str
     studies: list[InternalStudy]
+    patient: PatientSummary | None = None
     prior_report: PriorReport | None = None
     slice_map: dict[str, list[int]] = field(default_factory=dict)
     ground_truth: Any = field(default_factory=list)
@@ -72,6 +73,7 @@ class InternalCase:
             current_study_id=self.current_study_id,
             prior_study_ids=list(self.prior_study_ids),
             reason_for_exam=self.reason_for_exam,
+            patient=self.patient.model_copy(deep=True) if self.patient is not None else None,
         )
 
     def to_public_case(self) -> Case:
@@ -81,6 +83,7 @@ class InternalCase:
             current_study_id=self.current_study_id,
             prior_study_ids=list(self.prior_study_ids),
             reason_for_exam=self.reason_for_exam,
+            patient=self.patient.model_copy(deep=True) if self.patient is not None else None,
             studies=[item.study.model_copy(deep=True) for item in self.studies],
             prior_report=(
                 self.prior_report.model_copy(deep=True) if self.prior_report is not None else None
@@ -155,6 +158,8 @@ def _parse_manifest(raw: dict[str, Any]) -> InternalCase:
 
     prior_report_raw = raw.get("prior_report")
     prior_report = PriorReport.model_validate(prior_report_raw) if prior_report_raw else None
+    patient_raw = raw.get("patient")
+    patient_obj = PatientSummary.model_validate(patient_raw) if patient_raw else None
 
     return InternalCase(
         case_id=case_id,
@@ -163,6 +168,7 @@ def _parse_manifest(raw: dict[str, Any]) -> InternalCase:
         prior_study_ids=[str(pid) for pid in raw.get("prior_study_ids", [])],
         reason_for_exam=str(raw.get("reason_for_exam", "")),
         studies=internal_studies,
+        patient=patient_obj,
         prior_report=prior_report,
         slice_map={str(k): [int(i) for i in v] for k, v in raw.get("slice_map", {}).items()},
         ground_truth=raw.get("ground_truth") if raw.get("ground_truth") is not None else [],
@@ -372,3 +378,39 @@ class CaseStore:
     @property
     def cache_len(self) -> int:
         return len(self._cache)
+
+    def save_uploaded_case(
+        self,
+        case_id: str,
+        manifest: dict[str, Any],
+        assets: dict[str, bytes],
+    ) -> Case:
+        """Persist a newly uploaded de-identified case to local disk or GCS."""
+        _validate_id(case_id, "case_id")
+        manifest_bytes = (json.dumps(manifest, indent=2) + "\n").encode("utf-8")
+
+        if self._mode == "local":
+            case_root = (self._local_dir / case_id).resolve()
+            case_root.mkdir(parents=True, exist_ok=True)
+            for rel_path, content in assets.items():
+                norm = Path(rel_path)
+                if norm.is_absolute() or ".." in norm.parts:
+                    raise ValueError("Invalid asset path")
+                dest = (case_root / norm).resolve()
+                if case_root not in dest.parents:
+                    raise ValueError("Asset path escapes case directory")
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                dest.write_bytes(content)
+            (case_root / "manifest.json").write_bytes(manifest_bytes)
+            return self.get_case(case_id)
+
+        bucket = self._get_bucket()
+        for rel_path, content in assets.items():
+            norm = Path(rel_path)
+            if norm.is_absolute() or ".." in norm.parts:
+                raise ValueError("Invalid asset path")
+            blob = bucket.blob(f"{self._gcs_prefix}/{case_id}/{norm.as_posix()}")
+            blob.upload_from_string(content, content_type="image/jpeg")
+        m_blob = bucket.blob(f"{self._gcs_prefix}/{case_id}/manifest.json")
+        m_blob.upload_from_string(manifest_bytes, content_type="application/json")
+        return self.get_case(case_id)

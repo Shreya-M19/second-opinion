@@ -1,11 +1,18 @@
 {
   "case_id": "DEMO-CT-01",
-  "title": "Chest CT \u00b7 Follow-up",
+  "title": "Chest CT \u00b7 Annual Follow-up (205235)",
   "current_study_id": "nlst-205235-cur",
   "prior_study_ids": [
     "nlst-205235-pri"
   ],
   "reason_for_exam": "Annual follow-up chest CT compared with earlier baseline chest CT.",
+  "patient": {
+    "display_id": "NLST-205235",
+    "label": "TCIA Participant 205235",
+    "age_sex": "Adult \u00b7 De-identified",
+    "cohort": "NLST Longitudinal Chest CT",
+    "clinical_note": "Serial low-dose thoracic CT follow-up across two annual visits."
+  },
   "studies": [
     {
       "study_id": "nlst-205235-pri",

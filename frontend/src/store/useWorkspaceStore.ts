@@ -11,6 +11,7 @@ import type {
   RunEvent,
   RunStepKey,
   SavedReport,
+  UploadCaseInput,
   WindowPreset,
 } from "../api/types";
 import { AppFailureError } from "../api/types";
@@ -149,6 +150,7 @@ export interface WorkspaceState {
   loadCases: (preferredCaseId?: string) => Promise<void>;
   selectCase: (caseId: string) => Promise<void>;
   selectPrior: (priorStudyId: string) => void;
+  uploadCase: (input: UploadCaseInput) => Promise<Case>;
 
   startCompare: () => Promise<void>;
   choosePrior: (priorStudyId: string) => Promise<void>;
@@ -480,6 +482,17 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       priorSlice: mapPriorSlice(selectedCase, currentSlice, priorStudyId),
       statusMessage: "Prior scan updated. Choose Compare to run.",
     });
+  },
+
+  async uploadCase(input: UploadCaseInput) {
+    const created = await api.uploadCase(input);
+    const list = await api.listCases();
+    set({ cases: list });
+    await get().selectCase(created.case_id);
+    set({
+      statusMessage: `Uploaded ${created.title}. Ready to compare.`,
+    });
+    return created;
   },
 
   async startCompare() {

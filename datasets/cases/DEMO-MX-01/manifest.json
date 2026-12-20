@@ -1,11 +1,18 @@
 {
   "case_id": "DEMO-MX-01",
-  "title": "Prior Chest X-ray vs Chest CT",
+  "title": "Prior Chest X-ray vs Chest CT (LIDC-0004)",
   "current_study_id": "lidc-0004-ct-cur",
   "prior_study_ids": [
     "lidc-0004-xr-pri"
   ],
   "reason_for_exam": "Follow-up chest CT compared qualitatively with earlier frontal chest radiograph.",
+  "patient": {
+    "display_id": "LIDC-0004",
+    "label": "TCIA Subject LIDC-IDRI-0004",
+    "age_sex": "Adult \u00b7 De-identified",
+    "cohort": "LIDC-IDRI Cross-Modality (CR \u2192 CT)",
+    "clinical_note": "Frontal computed radiograph followed by thin-section 1.25 mm thoracic CT."
+  },
   "studies": [
     {
       "study_id": "lidc-0004-xr-pri",

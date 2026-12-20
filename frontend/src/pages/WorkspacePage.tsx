@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { ChangesPanel } from "../components/ChangesPanel";
 import { CommandBar } from "../components/CommandBar";
+import { PatientBanner } from "../components/PatientBanner";
 import { ReportPreviewModal } from "../components/ReportPreviewModal";
 import { ScanViewer } from "../components/ScanViewer";
 import { StepBar } from "../components/StepBar";
@@ -138,6 +139,8 @@ export function WorkspacePage() {
   );
   const priorStudies =
     selectedCase?.studies.filter((s) => s.role === "prior") ?? [];
+  const activePriorStudy =
+    priorStudies.find((s) => s.study_id === selectedPriorId) ?? priorStudies[0];
 
   const canSave = canSaveReview({
     runStatus,
@@ -161,6 +164,16 @@ export function WorkspacePage() {
   return (
     <div className="h-screen bg-light-bg text-light-text flex flex-col overflow-hidden">
       <TopBar caseTitle={selectedCase?.title ?? "Chest CT · Demo case"} />
+      <PatientBanner
+        caseId={selectedCase?.case_id}
+        patient={selectedCase?.patient}
+        priorModality={activePriorStudy?.modality}
+        priorDate={activePriorStudy?.date}
+        currentModality={currentStudy?.modality}
+        currentDate={currentStudy?.date}
+        reasonForExam={selectedCase?.reason_for_exam}
+        mode="workspace"
+      />
       <StepBar runStatus={runStatus} hasDecisions={hasAllDecisions} />
 
       {/* Main Workspace Grid */}

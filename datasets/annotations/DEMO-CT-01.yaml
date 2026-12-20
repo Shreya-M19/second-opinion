@@ -1,5 +1,11 @@
-title: "Chest CT · Follow-up"
+title: "Chest CT · Annual Follow-up (205235)"
 reason_for_exam: "Annual follow-up chest CT compared with earlier baseline chest CT."
+patient:
+  display_id: "NLST-205235"
+  label: "TCIA Participant 205235"
+  age_sex: "Adult · De-identified"
+  cohort: "NLST Longitudinal Chest CT"
+  clinical_note: "Serial low-dose thoracic CT follow-up across two annual visits."
 studies:
   - study_id: "nlst-205235-pri"
     role: prior
@@ -11,6 +17,5 @@ studies:
     modality: CT
     raw_path: "nlst/NLST/205235/01-02-2000-NA-NLST-ACRIN-48610/2.000000-1OPAGELSPLUSSTANDARD3602.51204026.71.5-24985"
     description: "Follow-up Chest CT"
-# Add hand-marked lesion endpoint coordinates under demo_annotations if millimeter size comparison is desired:
 ground_truth: []
 demo_annotations: []

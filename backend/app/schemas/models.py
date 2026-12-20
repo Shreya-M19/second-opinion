@@ -86,12 +86,21 @@ class Study(BaseModel):
     slice_thickness_mm: float | None = None
 
 
+class PatientSummary(BaseModel):
+    display_id: str
+    label: str
+    age_sex: str | None = None
+    cohort: str | None = None
+    clinical_note: str | None = None
+
+
 class CaseSummary(BaseModel):
     case_id: str
     title: str
     current_study_id: str
     prior_study_ids: list[str]
     reason_for_exam: str
+    patient: PatientSummary | None = None
 
 
 class PriorReport(BaseModel):
