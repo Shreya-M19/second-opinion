@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type DragEvent, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { AppFailureError } from "../api/types";
+import { AgenticFlowDiagram } from "../components/AgenticFlowDiagram";
 import { PatientBanner } from "../components/PatientBanner";
 import { TopBar } from "../components/TopBar";
 import { useWorkspaceStore } from "../store/useWorkspaceStore";
@@ -630,6 +631,21 @@ export function UploadPage() {
             )}
           </div>
         </aside>
+
+        {/* Full-Width Agentic Processing Pipeline Section on Upload Page */}
+        <section className="lg:col-span-12 pt-2 space-y-3">
+          <div className="rounded-2xl bg-light-surface border border-light-border shadow-card p-6 space-y-4">
+            <div>
+              <h2 className="text-sm font-bold text-light-text">
+                How uploaded studies move through the BioImAgent Multi-Agent Pipeline
+              </h2>
+              <p className="text-xs text-light-muted mt-1 leading-relaxed">
+                Once uploaded, DICOM headers are stripped locally, axial CT slices are sorted superior-to-inferior and windowed (`lung` & `soft`), and the Coordinator orchestrates parallel multimodal readers, deterministic caliper checks, and the QA Verifier hold-back loop before presenting cards for your sign-off.
+              </p>
+            </div>
+            <AgenticFlowDiagram compact />
+          </div>
+        </section>
       </main>
     </div>
   );

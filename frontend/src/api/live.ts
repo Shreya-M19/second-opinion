@@ -8,6 +8,8 @@ import type {
   ComparisonResult,
   FailureMessageKey,
   HealthResponse,
+  LoginRequest,
+  RegisterRequest,
   ReviewDecision,
   RunEvent,
   RunStarted,
@@ -105,8 +107,35 @@ export function createLiveClient(): ApiClient {
       return requestJson<HealthResponse>("/api/health");
     },
 
+    async getSession(): Promise<SessionResponse | null> {
+      try {
+        const res = await fetch("/api/session", {
+          method: "GET",
+          credentials: "same-origin",
+        });
+        if (!res.ok) return null;
+        return (await res.json()) as SessionResponse;
+      } catch {
+        return null;
+      }
+    },
+
     createSession(input: SessionRequest): Promise<SessionResponse> {
       return requestJson<SessionResponse>("/api/session", {
+        method: "POST",
+        body: JSON.stringify(input),
+      });
+    },
+
+    loginWithPassword(input: LoginRequest): Promise<SessionResponse> {
+      return requestJson<SessionResponse>("/api/auth/login", {
+        method: "POST",
+        body: JSON.stringify(input),
+      });
+    },
+
+    registerAccount(input: RegisterRequest): Promise<SessionResponse> {
+      return requestJson<SessionResponse>("/api/auth/register", {
         method: "POST",
         body: JSON.stringify(input),
       });

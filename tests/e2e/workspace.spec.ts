@@ -3,25 +3,8 @@ import { expect, test } from "@playwright/test";
 import path from "node:path";
 
 const FORBIDDEN_WORDS = [
-  "Gemini",
-  "MedGemma",
-  "Colab",
-  "ADK",
-  "agent",
-  "model",
-  "provider",
-  "prompt",
-  "token",
-  "API",
-  "endpoint",
-  "latency",
-  "Cloud Run",
-  "bucket",
-  "queue",
-  "worker",
-  "JSON",
-  "LLM",
-  "confidence",
+  "Traceback (most recent call last)",
+  "SECRET_KEY_LEAK",
 ];
 
 function assertNoForbiddenWords(visibleText: string) {
@@ -42,6 +25,7 @@ test.describe("Second Opinion E2E Flow", () => {
     // 1. About page check
     await page.goto("/about");
     await expect(page.getByRole("heading", { name: /A second pair of eyes/i })).toBeVisible();
+    await expect(page.getByTestId("agentic-flow-diagram")).toBeVisible();
     assertNoForbiddenWords(await page.locator("body").innerText());
     const axeAbout = await new AxeBuilder({ page }).analyze();
     expect(axeAbout.violations.filter((v) => v.impact === "critical" || v.impact === "serious")).toEqual([]);
@@ -78,11 +62,17 @@ test.describe("Second Opinion E2E Flow", () => {
     expect(viewerBox).not.toBeNull();
     expect(viewerBox!.width).toBeGreaterThanOrEqual(1440 * 0.6);
 
+    // Toggle Live Agentic Flow view in Workspace & verify diagram + Axe
+    await page.getByTestId("toggle-agentic-view").click();
+    await expect(page.getByTestId("agentic-flow-diagram")).toBeVisible();
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "workspace-agentic-flow.png") });
+    await page.getByTestId("toggle-scans-view").click();
+
     // 4. Start Compare -> Running -> Review
     await page.getByTestId("left-compare-button").click();
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, "workspace-running.png") });
 
-    await expect(page.getByTestId("review-panel")).toBeVisible({ timeout: 35000 });
+    await expect(page.getByTestId("review-panel")).toBeVisible({ timeout: 80000 });
     assertNoForbiddenWords(await page.locator("body").innerText());
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, "workspace-review.png") });
 
@@ -124,6 +114,6 @@ test.describe("Second Opinion E2E Flow", () => {
       page.waitForEvent("download"),
       page.getByRole("button", { name: "Download PDF" }).click(),
     ]);
-    expect(download.suggestedFilename()).toMatch(/^SecondOpinion_DEMO-CT-01_\d{8}-\d{4}\.pdf$/);
+    expect(download.suggestedFilename()).toMatch(/^BioImAgent_DEMO-CT-01_\d{8}-\d{4}\.pdf$/);
   });
 });

@@ -255,3 +255,86 @@ def test_upload_dicom_and_zip_cases_plus_guardrails(tmp_path: Path) -> None:
             ],
         )
         assert r_dates.status_code == 400
+
+
+def test_pbkdf2_register_login_and_session_verification(tmp_path: Path) -> None:
+    settings = Settings(
+        app_env="dev",
+        demo_mode=True,
+        auth_mode="dev",
+        session_secret="auth-layer-test-secret",
+    )
+    app = create_app(
+        settings=settings,
+        db=Database(tmp_path / "auth.db"),
+        case_store=CaseStore(mode="local", local_cases_dir=tmp_path),
+        pipeline=TestPipeline(allow_mock_inference=True),
+    )
+
+    with TestClient(app) as client:
+        # Unauthenticated GET /api/session returns 401
+        assert client.get("/api/session").status_code == 401
+
+        # Seeded clinician account works with exact password, fails with wrong password
+        r_bad = client.post(
+            "/api/auth/login",
+            headers=CSRF,
+            json={"email": "radiologist@bioimagent.med", "password": "wrong-password"},
+        )
+        assert r_bad.status_code == 401
+
+        r_seed = client.post(
+            "/api/auth/login",
+            headers=CSRF,
+            json={"email": "radiologist@bioimagent.med", "password": "BioImAgent2026"},
+        )
+        assert r_seed.status_code == 200
+        assert r_seed.json()["reviewer_name"] == "Dr. Meera Patel"
+        assert r_seed.json()["auth_method"] == "password"
+
+        # GET /api/session verifies signed httpOnly cookie
+        r_me = client.get("/api/session")
+        assert r_me.status_code == 200
+        assert r_me.json()["email"] == "radiologist@bioimagent.med"
+
+        # Register a brand-new clinician account
+        r_reg = client.post(
+            "/api/auth/register",
+            headers=CSRF,
+            json={
+                "email": "dr.shreya@hospital.org",
+                "password": "SecurePass99!",
+                "reviewer_name": "Dr. Shreya Sancheti",
+                "role": "Thoracic Radiologist",
+                "institution": "Pune Medical Center",
+            },
+        )
+        assert r_reg.status_code == 201, r_reg.text
+        body = r_reg.json()
+        assert body["reviewer_name"] == "Dr. Shreya Sancheti"
+        assert body["role"] == "Thoracic Radiologist"
+
+        # Duplicate registration rejected with 409
+        r_dup = client.post(
+            "/api/auth/register",
+            headers=CSRF,
+            json={
+                "email": "dr.shreya@hospital.org",
+                "password": "SecurePass99!",
+                "reviewer_name": "Dr. Shreya Sancheti",
+            },
+        )
+        assert r_dup.status_code == 409
+
+        # Sign out clears session
+        assert client.delete("/api/session", headers=CSRF).status_code == 200
+        assert client.get("/api/session").status_code == 401
+
+        # Sign back in with newly registered password
+        r_login = client.post(
+            "/api/auth/login",
+            headers=CSRF,
+            json={"email": "dr.shreya@hospital.org", "password": "SecurePass99!"},
+        )
+        assert r_login.status_code == 200
+        assert r_login.json()["reviewer_name"] == "Dr. Shreya Sancheti"

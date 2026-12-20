@@ -1,9 +1,13 @@
 """Thread-safe SQLite storage with append-only audit triggers and optional GCS mirroring."""
 
+import hashlib
+import hmac
 import json
 import logging
+import secrets
 import sqlite3
 import threading
+import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -134,7 +138,39 @@ CREATE TABLE IF NOT EXISTS cost_ledger (
     estimated_cost_usd REAL NOT NULL DEFAULT 0.0,
     created_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS users (
+    uid TEXT PRIMARY KEY,
+    email TEXT NOT NULL UNIQUE,
+    reviewer_name TEXT NOT NULL,
+    role TEXT NOT NULL DEFAULT 'Radiologist',
+    institution TEXT NOT NULL DEFAULT 'Clinical Review',
+    password_salt TEXT NOT NULL,
+    password_hash TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
 """
+
+PBKDF2_ITERATIONS = 200_000
+DEFAULT_SEEDED_EMAIL = "radiologist@bioimagent.med"
+DEFAULT_SEEDED_PASSWORD = "BioImAgent2026"
+
+
+def hash_password(password: str, salt_hex: str | None = None) -> tuple[str, str]:
+    """Return (salt_hex, pbkdf2_sha256_hex) using 200k iterations."""
+    salt_bytes = bytes.fromhex(salt_hex) if salt_hex else secrets.token_bytes(16)
+    digest = hashlib.pbkdf2_hmac(
+        "sha256",
+        password.encode("utf-8"),
+        salt_bytes,
+        PBKDF2_ITERATIONS,
+    )
+    return salt_bytes.hex(), digest.hex()
+
+
+def verify_password_hash(password: str, salt_hex: str, expected_hash_hex: str) -> bool:
+    _, computed = hash_password(password, salt_hex=salt_hex)
+    return hmac.compare_digest(computed, expected_hash_hex)
 
 
 class Database:
@@ -161,6 +197,7 @@ class Database:
             self._conn.execute("PRAGMA foreign_keys=ON;")
             self._conn.executescript(SCHEMA_SQL)
             self._conn.commit()
+        self._ensure_seeded_clinician()
 
         if report_uploader is not None:
             self._uploader: ReportUploader | None = report_uploader
@@ -522,3 +559,110 @@ class Database:
             )
             self._conn.commit()
             return int(cur.lastrowid)
+
+    # --- Authenticated Users (PBKDF2-HMAC-SHA256) ---
+
+    def _ensure_seeded_clinician(self) -> None:
+        existing = self.get_user_by_email(DEFAULT_SEEDED_EMAIL)
+        if existing is not None:
+            return
+        salt_hex, pw_hash = hash_password(DEFAULT_SEEDED_PASSWORD)
+        with self._lock:
+            self._conn.execute(
+                """
+                INSERT OR IGNORE INTO users (
+                    uid, email, reviewer_name, role, institution,
+                    password_salt, password_hash, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    "usr-seeded-clinician",
+                    DEFAULT_SEEDED_EMAIL,
+                    "Dr. Meera Patel",
+                    "Thoracic Radiologist",
+                    "BioImAgent Thoracic Center",
+                    salt_hex,
+                    pw_hash,
+                    _utc_now_iso(),
+                ),
+            )
+            self._conn.commit()
+
+    def create_user(
+        self,
+        *,
+        email: str,
+        password: str,
+        reviewer_name: str,
+        role: str = "Thoracic Radiologist",
+        institution: str = "Clinical Review",
+    ) -> dict[str, str]:
+        norm_email = email.strip().lower()
+        salt_hex, pw_hash = hash_password(password)
+        uid = f"usr-{uuid.uuid4().hex[:12]}"
+        now = _utc_now_iso()
+        with self._lock:
+            try:
+                self._conn.execute(
+                    """
+                    INSERT INTO users (
+                        uid, email, reviewer_name, role, institution,
+                        password_salt, password_hash, created_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        uid,
+                        norm_email,
+                        reviewer_name.strip(),
+                        role.strip() or "Radiologist",
+                        institution.strip() or "Clinical Review",
+                        salt_hex,
+                        pw_hash,
+                        now,
+                    ),
+                )
+                self._conn.commit()
+            except sqlite3.IntegrityError as exc:
+                raise ValueError("An account with this work email already exists.") from exc
+        return {
+            "uid": uid,
+            "email": norm_email,
+            "reviewer_name": reviewer_name.strip(),
+            "role": role.strip() or "Radiologist",
+            "institution": institution.strip() or "Clinical Review",
+        }
+
+    def get_user_by_email(self, email: str) -> dict[str, str] | None:
+        norm_email = email.strip().lower()
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT * FROM users WHERE email = ?",
+                (norm_email,),
+            ).fetchone()
+        if row is None:
+            return None
+        return {
+            "uid": str(row["uid"]),
+            "email": str(row["email"]),
+            "reviewer_name": str(row["reviewer_name"]),
+            "role": str(row["role"]),
+            "institution": str(row["institution"]),
+            "password_salt": str(row["password_salt"]),
+            "password_hash": str(row["password_hash"]),
+        }
+
+    def authenticate_email_password(self, email: str, password: str) -> dict[str, str] | None:
+        record = self.get_user_by_email(email)
+        if record is None:
+            # Perform dummy PBKDF2 hash to prevent user-enumeration timing leaks
+            hash_password(password, salt_hex="00" * 16)
+            return None
+        if not verify_password_hash(password, record["password_salt"], record["password_hash"]):
+            return None
+        return {
+            "uid": record["uid"],
+            "email": record["email"],
+            "reviewer_name": record["reviewer_name"],
+            "role": record["role"],
+            "institution": record["institution"],
+        }

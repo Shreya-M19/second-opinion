@@ -1,20 +1,9 @@
 import { api } from "../api";
 import { getFirstName, LOGIN_ERRORS } from "../utils/copy";
-import type { AuthAdapter, AuthUser } from "./types";
+import type { AuthAdapter, AuthUser, RegisterAccountInput } from "./types";
 
-const STORAGE_KEY = "second_opinion_mock_user";
-
+const STORAGE_KEY = "bioimagent_mock_user";
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-function displayNameFromEmail(email: string): string {
-  const local = email.split("@")[0] ?? "Reviewer";
-  const cleaned = local.replace(/[._-]+/g, " ").trim();
-  if (!cleaned) return "Reviewer";
-  return cleaned
-    .split(/\s+/)
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1).toLowerCase())
-    .join(" ");
-}
 
 function saveUser(user: AuthUser | null) {
   try {
@@ -58,12 +47,45 @@ export function createMockAuthAdapter(): AuthAdapter {
       if (password.length < 6) {
         throw new Error(LOGIN_ERRORS.shortPassword);
       }
-      const name = displayNameFromEmail(trimmedEmail);
-      const session = await api.createSession({ dev_user: name });
+      const session = await api.loginWithPassword({
+        email: trimmedEmail,
+        password,
+      });
       const user: AuthUser = {
         name: session.reviewer_name,
         firstName: getFirstName(session.reviewer_name),
+        email: session.email ?? trimmedEmail,
+        role: session.role ?? "Thoracic Radiologist",
+        institution: session.institution ?? "BioImAgent Thoracic Center",
+        authMethod: session.auth_method ?? "password",
+        isDemo: false,
+      };
+      saveUser(user);
+      return user;
+    },
+
+    async registerWithEmail(input: RegisterAccountInput): Promise<AuthUser> {
+      const trimmedEmail = input.email.trim();
+      if (!EMAIL_PATTERN.test(trimmedEmail)) {
+        throw new Error(LOGIN_ERRORS.invalidEmail);
+      }
+      if (input.password.length < 6) {
+        throw new Error(LOGIN_ERRORS.shortPassword);
+      }
+      const session = await api.registerAccount({
         email: trimmedEmail,
+        password: input.password,
+        reviewer_name: input.reviewerName.trim() || "Dr. Reviewer",
+        role: input.role.trim() || "Thoracic Radiologist",
+        institution: input.institution.trim() || "Clinical Imaging",
+      });
+      const user: AuthUser = {
+        name: session.reviewer_name,
+        firstName: getFirstName(session.reviewer_name),
+        email: session.email ?? trimmedEmail,
+        role: session.role ?? input.role,
+        institution: session.institution ?? input.institution,
+        authMethod: session.auth_method ?? "password",
         isDemo: false,
       };
       saveUser(user);
@@ -79,7 +101,10 @@ export function createMockAuthAdapter(): AuthAdapter {
       const user: AuthUser = {
         name: session.reviewer_name,
         firstName: getFirstName(session.reviewer_name),
-        email: session.email ?? "demo@secondopinion.local",
+        email: session.email ?? "demo@bioimagent.local",
+        role: session.role ?? "Demo Clinician",
+        institution: session.institution ?? "BioImAgent Sandbox",
+        authMethod: "demo",
         isDemo: true,
       };
       saveUser(user);

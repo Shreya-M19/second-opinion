@@ -13,6 +13,8 @@ import {
   getFirstName,
   RUN_STEPS,
 } from "../utils/copy";
+import { AGENTIC_NODES } from "./AgenticFlowDiagram";
+import { GoogleColorBar } from "./BrandPanel";
 
 export function ChangesPanel() {
   const rightTab = useWorkspaceStore((s) => s.rightTab);
@@ -33,6 +35,7 @@ export function ChangesPanel() {
   const askResponse = useWorkspaceStore((s) => s.askResponse);
 
   const setRightTab = useWorkspaceStore((s) => s.setRightTab);
+  const setWorkspaceView = useWorkspaceStore((s) => s.setWorkspaceView);
   const toggleRightPanel = useWorkspaceStore((s) => s.toggleRightPanel);
   const startCompare = useWorkspaceStore((s) => s.startCompare);
   const choosePrior = useWorkspaceStore((s) => s.choosePrior);
@@ -70,9 +73,12 @@ export function ChangesPanel() {
       className="w-[340px] shrink-0 bg-light-surface border-l border-light-border flex flex-col min-h-0"
       aria-label="What changed panel"
     >
-      {/* Header */}
-      <div className="px-4 py-3 border-b border-light-border flex items-center justify-between gap-2 shrink-0">
-        <h2 className="text-sm font-bold text-light-text tracking-tight">What changed?</h2>
+      {/* Header with Google 4-Color Accent */}
+      <div className="px-4 py-2.5 border-b border-light-border flex items-center justify-between gap-2 shrink-0">
+        <div className="space-y-1">
+          <h2 className="text-sm font-bold text-light-text tracking-tight">What changed?</h2>
+          <GoogleColorBar className="h-1 w-20" />
+        </div>
         <button
           type="button"
           onClick={toggleRightPanel}
@@ -87,13 +93,14 @@ export function ChangesPanel() {
       <div
         role="tablist"
         aria-label="Panel views"
-        className="px-3 bg-light-subtle/70 border-b border-light-border flex items-center gap-1 shrink-0"
+        className="px-2.5 bg-light-subtle/70 border-b border-light-border flex items-center gap-0.5 shrink-0 overflow-x-auto"
       >
         {(
           [
             { id: "changes", label: "Changes" },
+            { id: "agentic", label: "Agentic flow" },
             { id: "prior_report", label: "Prior report" },
-            { id: "details", label: "Study details" },
+            { id: "details", label: "Details" },
           ] as const
         ).map((tab) => {
           const active = rightTab === tab.id;
@@ -104,7 +111,7 @@ export function ChangesPanel() {
               type="button"
               aria-selected={active}
               onClick={() => setRightTab(tab.id)}
-              className={`px-2.5 py-2.5 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap ${
+              className={`px-2 py-2.5 text-[11px] font-semibold border-b-2 transition-colors whitespace-nowrap ${
                 active
                   ? "border-primary text-primary"
                   : "border-transparent text-light-muted hover:text-light-text"
@@ -150,20 +157,56 @@ export function ChangesPanel() {
               </div>
             )}
 
-            {/* Idle State */}
+            {/* Idle State + Inline Agentic Pipeline Overview */}
             {runStatus === "idle" && (
-              <div className="rounded-xl border border-light-border bg-white p-5 text-center space-y-3 shadow-card">
-                <p className="text-xs text-light-muted leading-relaxed">
-                  Select the current and prior studies on the left, then start a comparison to review findings side by side.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => void startCompare()}
-                  disabled={!selectedCase || !selectedPriorId}
-                  className="px-4 py-2 rounded-md bg-primary hover:bg-primary-hover disabled:opacity-45 text-white text-xs font-semibold shadow-sm transition-colors"
-                >
-                  Compare
-                </button>
+              <div className="space-y-3">
+                <div className="rounded-xl border border-light-border bg-white p-5 text-center space-y-3 shadow-card">
+                  <p className="text-xs text-light-muted leading-relaxed">
+                    Select the current and prior studies on the left, then start a comparison to review findings side by side.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => void startCompare()}
+                    disabled={!selectedCase || !selectedPriorId}
+                    className="px-4 py-2 rounded-md bg-primary hover:bg-primary-hover disabled:opacity-45 text-white text-xs font-semibold shadow-sm transition-colors"
+                  >
+                    Compare
+                  </button>
+                </div>
+
+                {/* Inline Google 4-Color Agentic Pipeline Card */}
+                <div className="rounded-xl border border-light-border bg-white p-3.5 space-y-2.5 shadow-card">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-bold text-light-text">
+                      Multi-Agent Orchestration Flow
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setWorkspaceView("agentic")}
+                      className="text-[11px] font-semibold text-primary hover:underline"
+                    >
+                      Open diagram →
+                    </button>
+                  </div>
+                  <ol className="space-y-1.5 text-[11px] text-light-muted">
+                    <li className="flex items-start gap-2">
+                      <span className="w-2 h-2 rounded-full bg-[#4285F4] mt-1 shrink-0" />
+                      <span><strong className="text-light-text">Coordinator & Readers:</strong> Parallel Gemini / MedGemma 2 slab & radiograph reads.</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <span className="w-2 h-2 rounded-full bg-[#FBBC05] mt-1 shrink-0" />
+                      <span><strong className="text-light-text">Comparison Runner:</strong> Z-slice matching + deterministic `mm` pixel calipers.</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <span className="w-2 h-2 rounded-full bg-[#EA4335] mt-1 shrink-0" />
+                      <span><strong className="text-light-text">QA Verifier Loop:</strong> Slice evidence audit, safety scrub & hold-back loop.</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <span className="w-2 h-2 rounded-full bg-[#34A853] mt-1 shrink-0" />
+                      <span><strong className="text-light-text">Human Review Gate:</strong> Clinician Accept / Edit / Reject unlocks PDF report.</span>
+                    </li>
+                  </ol>
+                </div>
               </div>
             )}
 
@@ -214,6 +257,13 @@ export function ChangesPanel() {
                     );
                   })}
                 </ul>
+                <button
+                  type="button"
+                  onClick={() => setWorkspaceView("agentic")}
+                  className="w-full py-1.5 rounded-md bg-light-subtle border border-light-border text-[11px] font-semibold text-primary hover:bg-primary-soft transition-colors"
+                >
+                  Watch live Agentic Flow Graph →
+                </button>
               </div>
             )}
 
@@ -279,7 +329,7 @@ export function ChangesPanel() {
                       aria-hidden="true"
                     >
                       <div
-                        className="h-full bg-[#188038] transition-all duration-200"
+                        className="h-full bg-[#34A853] transition-all duration-200"
                         style={{
                           width: `${Math.round((decidedCount / result.findings.length) * 100)}%`,
                         }}
@@ -402,7 +452,10 @@ export function ChangesPanel() {
                         <span className="truncate font-medium">{formatEvidenceSummary(finding.evidence)}</span>
                         <button
                           type="button"
-                          onClick={() => focusFinding(finding.finding_id)}
+                          onClick={() => {
+                            setWorkspaceView("scans");
+                            focusFinding(finding.finding_id);
+                          }}
                           className="text-[11px] font-semibold text-primary hover:underline whitespace-nowrap shrink-0"
                         >
                           Show on scan
@@ -545,7 +598,10 @@ export function ChangesPanel() {
                       )}
                       <button
                         type="button"
-                        onClick={() => focusFinding(finding.finding_id)}
+                        onClick={() => {
+                          setWorkspaceView("scans");
+                          focusFinding(finding.finding_id);
+                        }}
                         className="text-[11px] font-semibold text-primary hover:underline"
                       >
                         Show on scan
@@ -573,6 +629,49 @@ export function ChangesPanel() {
               </div>
             )}
           </>
+        )}
+
+        {/* Agentic Flow Tab */}
+        {rightTab === "agentic" && (
+          <div className="space-y-2.5">
+            <div className="rounded-xl border border-light-border bg-white p-3 space-y-2 shadow-card">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-bold text-light-text">Google ADK Agent Graph</span>
+                <button
+                  type="button"
+                  onClick={() => setWorkspaceView("agentic")}
+                  className="px-2 py-0.5 rounded bg-primary-soft text-primary text-[10px] font-bold hover:bg-[#D2E3FC]"
+                >
+                  Full diagram ↗
+                </button>
+              </div>
+              <p className="text-[11px] text-light-muted leading-relaxed">
+                Hierarchical multi-agent pipeline with parallel multimodal readers, deterministic caliper verification loop, and mandatory human sign-off.
+              </p>
+            </div>
+
+            {Object.values(AGENTIC_NODES).map((node) => (
+              <div
+                key={node.id}
+                className="rounded-xl border border-light-border bg-white p-3 space-y-1 shadow-card"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5">
+                    <span
+                      className="w-2.5 h-2.5 rounded-full shrink-0"
+                      style={{ backgroundColor: node.accent }}
+                    />
+                    <span className="text-[11px] font-bold text-light-text">{node.title}</span>
+                  </div>
+                  <span className="text-[10px] font-semibold text-light-muted">{node.badge}</span>
+                </div>
+                <p className="text-[11px] text-light-muted leading-relaxed">{node.roleSummary}</p>
+                <div className="text-[10px] font-mono text-slate-600 bg-light-subtle px-2 py-1 rounded border border-light-border truncate">
+                  {node.toolsAndGuards}
+                </div>
+              </div>
+            ))}
+          </div>
         )}
 
         {/* Prior Report Tab */}

@@ -5,6 +5,8 @@ import type {
   CaseSummary,
   ComparisonResult,
   HealthResponse,
+  LoginRequest,
+  RegisterRequest,
   ReviewDecision,
   RunEvent,
   RunStarted,
@@ -19,7 +21,10 @@ import { AppFailureError } from "./types";
 
 export interface ApiClient {
   health(): Promise<HealthResponse>;
+  getSession(): Promise<SessionResponse | null>;
   createSession(input: SessionRequest): Promise<SessionResponse>;
+  loginWithPassword(input: LoginRequest): Promise<SessionResponse>;
+  registerAccount(input: RegisterRequest): Promise<SessionResponse>;
   deleteSession(): Promise<void>;
   listCases(): Promise<CaseSummary[]>;
   getCase(caseId: string): Promise<Case>;

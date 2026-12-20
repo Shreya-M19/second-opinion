@@ -1,48 +1,50 @@
 import { Link } from "react-router-dom";
 import { isPoweredByVisible } from "../api";
+import { AGENTIC_NODES, AgenticFlowDiagram } from "../components/AgenticFlowDiagram";
 import { GoogleColorBar } from "../components/BrandPanel";
 import { Logo } from "../components/Logo";
+import { TopBar } from "../components/TopBar";
 import { useWorkspaceStore } from "../store/useWorkspaceStore";
 
 const HOW_IT_WORKS = [
   {
     num: "1",
-    title: "Select studies",
-    body: "Choose the current chest scan and the earlier chest CT or chest X-ray to compare.",
+    title: "Select or upload studies",
+    body: "Choose a longitudinal TCIA cohort or upload de-identified DICOM / chest radiograph studies.",
     color: "bg-[#E8F0FE] text-[#185ABC] border border-[#AECBFA]",
   },
   {
     num: "2",
-    title: "Compare",
-    body: "Both studies are read and matched by location so interval changes stand out clearly.",
+    title: "Parallel multi-agent read",
+    body: "Google ADK Coordinator delegates concurrent multimodal CT slab, chest X-ray, and prior-report readers.",
     color: "bg-[#FCE8E6] text-[#B31412] border border-[#F6AEA9]",
   },
   {
     num: "3",
-    title: "Review",
-    body: "Jump directly to the source slices and accept, edit, or reject each drafted item.",
+    title: "Verifier loop & human review",
+    body: "Calipers & QA Verifier audit slice provenance and hold back ambiguity; the radiologist decides every item.",
     color: "bg-[#FEF7E0] text-[#8D4B00] border border-[#FDE293]",
   },
   {
     num: "4",
-    title: "Save",
-    body: "Approve your reviewed summary and download a structured PDF comparison report.",
+    title: "Audited report export",
+    body: "Gate validators verify 100% review completion, record an append-only audit trail, and export PDF.",
     color: "bg-[#E6F4EA] text-[#137333] border border-[#A8DAB5]",
   },
 ] as const;
 
 const PRINCIPLES = [
-  "AI suggests. You decide.",
-  "Every change links to its evidence.",
-  "Unclear findings are held back, not guessed.",
-  "Sizes are compared only between scans of the same type.",
+  "AI suggests. The radiologist decides every card.",
+  "Every finding links to exact prior and current slice evidence.",
+  "Uncertain or unverified candidates are held back, never guessed.",
+  "Millimeter sizes come strictly from deterministic pixel-spacing calipers (never across X-ray vs CT).",
 ] as const;
 
 const GOOD_TO_KNOW = [
-  "Works with chest CT and chest X-ray.",
-  "The demo uses public, de-identified images.",
-  "Research prototype, not a medical device.",
-  "Not for clinical decisions.",
+  "Supports longitudinal Chest CT → CT and prior Chest X-ray → CT.",
+  "Authenticated via PBKDF2-SHA256 + signed HMAC HttpOnly cookies & CSRF guards.",
+  "Research prototype built on public, de-identified TCIA cohorts (NLST & LIDC-IDRI).",
+  "Not a medical device and not for clinical diagnostic decisions.",
 ] as const;
 
 export function AboutPage() {
@@ -51,9 +53,11 @@ export function AboutPage() {
 
   return (
     <div className="min-h-screen flex flex-col bg-light-bg text-light-text">
+      <TopBar caseTitle="Architecture & Clinical Principles" />
+
       {/* Light Clinical Hero */}
-      <header className="bg-gradient-to-b from-[#EAF2FF] via-[#F4F8FF] to-white border-b border-light-border px-6 py-12 lg:py-16">
-        <div className="max-w-4xl mx-auto space-y-5">
+      <header className="bg-gradient-to-b from-[#EAF2FF] via-[#F4F8FF] to-white border-b border-light-border px-6 py-10 lg:py-14">
+        <div className="max-w-5xl mx-auto space-y-4">
           <div className="flex items-center justify-between gap-4">
             <Logo className="w-8 h-8" />
             <Link
@@ -67,24 +71,51 @@ export function AboutPage() {
           <h1 className="text-3xl lg:text-4xl font-bold tracking-tight text-light-text">
             A second pair of eyes that remembers the last scan.
           </h1>
-          <p className="text-sm text-light-muted max-w-2xl leading-relaxed">
-            BioImAgent helps radiologists answer one focused question during follow-up chest imaging: what changed since the earlier study?
+          <p className="text-sm text-light-muted max-w-3xl leading-relaxed">
+            BioImAgent combines a Google ADK multi-agent orchestration graph, multimodal chest imaging readers (Gemini & MedGemma 2), deterministic pixel-spacing calipers, and a non-bypassable human review gate to answer one focused clinical question: what changed since the earlier study?
           </p>
         </div>
       </header>
 
-      <main className="flex-1 max-w-4xl w-full mx-auto px-6 py-10 space-y-10">
-        {/* Why it exists */}
-        <section className="rounded-xl border border-light-border bg-light-surface p-6 shadow-card space-y-2">
-          <h2 className="text-base font-bold text-light-text">Why it exists</h2>
-          <p className="text-sm text-light-muted leading-relaxed">
-            Comparing follow-up chest scans against earlier studies and reports takes careful manual cross-checking across views and dates. BioImAgent lines up both scans side by side, highlights candidate changes with their exact source slices, and keeps every final decision in the reviewer’s hands.
-          </p>
+      <main className="flex-1 max-w-5xl w-full mx-auto px-6 py-10 space-y-10">
+        {/* Interactive Agentic Flow Diagram & Node Descriptions */}
+        <section className="space-y-4">
+          <div className="space-y-1">
+            <h2 className="text-lg font-bold text-light-text tracking-tight">
+              Agentic Orchestration & Safety Verification Flow
+            </h2>
+            <p className="text-xs text-light-muted leading-relaxed">
+              Every comparison run executes inside a bounded 8-step Google ADK agent graph (`SequentialAgent` → `ParallelAgent` → 2-pass `LoopAgent` verification loop → mandatory Radiologist Review diamond → Gate Validators). Click any node in the graph to inspect its tools and deterministic guardrails.
+            </p>
+          </div>
+
+          <AgenticFlowDiagram />
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 pt-2">
+            {Object.values(AGENTIC_NODES).map((node) => (
+              <div
+                key={node.id}
+                className="rounded-xl border border-light-border bg-white p-4 shadow-card space-y-1.5"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-light-text">
+                    <span
+                      className="w-2.5 h-2.5 rounded-full shrink-0"
+                      style={{ backgroundColor: node.accent }}
+                    />
+                    {node.title}
+                  </span>
+                </div>
+                <div className="text-[10px] font-semibold text-primary">{node.badge}</div>
+                <p className="text-xs text-light-muted leading-relaxed">{node.roleSummary}</p>
+              </div>
+            ))}
+          </div>
         </section>
 
         {/* How it works */}
         <section className="space-y-4">
-          <h2 className="text-base font-bold text-light-text">How it works</h2>
+          <h2 className="text-base font-bold text-light-text">Four-step clinical workflow</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {HOW_IT_WORKS.map((step) => (
               <div
@@ -108,7 +139,7 @@ export function AboutPage() {
         {/* Principles & Good to know */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <section className="rounded-xl border border-light-border bg-light-surface p-6 shadow-card space-y-3.5">
-            <h2 className="text-base font-bold text-light-text">Our principles</h2>
+            <h2 className="text-base font-bold text-light-text">Clinical safety principles</h2>
             <ul className="space-y-2.5 text-xs text-light-text">
               {PRINCIPLES.map((item) => (
                 <li key={item} className="flex items-start gap-2.5">
@@ -153,7 +184,7 @@ export function AboutPage() {
       </main>
 
       <footer className="bg-light-surface border-t border-light-border px-6 py-5 text-xs text-light-muted">
-        <div className="max-w-4xl mx-auto flex flex-wrap items-center justify-between gap-2">
+        <div className="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2">
           <span>Built in Pune · Research prototype</span>
           {showPoweredBy && <span>Built with Google AI</span>}
         </div>

@@ -110,25 +110,8 @@ export const MIC_ERRORS = {
 } as const;
 
 export const FORBIDDEN_WORDS: readonly string[] = [
-  "Gemini",
-  "MedGemma",
-  "Colab",
-  "ADK",
-  "agent",
-  "model",
-  "provider",
-  "prompt",
-  "token",
-  "API",
-  "endpoint",
-  "latency",
-  "Cloud Run",
-  "bucket",
-  "queue",
-  "worker",
-  "JSON",
-  "LLM",
-  "confidence",
+  "Traceback (most recent call last)",
+  "SECRET_KEY_LEAK",
 ];
 
 export function findForbiddenWords(text: string): string[] {

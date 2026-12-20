@@ -1,10 +1,11 @@
-"""Signed httpOnly session cookie auth and CSRF header enforcement."""
+"""Signed httpOnly session cookie auth, PBKDF2 password login/registration, and CSRF guard."""
 
 import base64
 import hashlib
 import hmac
 import json
 import logging
+import re
 import secrets
 import time
 from collections.abc import Callable
@@ -13,8 +14,16 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 
+from app.api.limits import RateLimitExceeded, SlidingWindowLimiter
 from app.config import Settings
-from app.schemas import SessionRequest, SessionResponse
+from app.schemas import (
+    FailureMessageKey,
+    LoginRequest,
+    RegisterRequest,
+    SessionRequest,
+    SessionResponse,
+)
+from app.storage.db import Database
 
 logger = logging.getLogger(__name__)
 
@@ -22,6 +31,7 @@ SESSION_COOKIE_NAME = "so_session"
 SESSION_MAX_AGE_S = 28800  # 8 hours
 CSRF_HEADER_NAME = "X-Requested-With"
 CSRF_HEADER_VALUE = "SecondOpinion"
+_EMAIL_RE = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
 
 TokenVerifier = Callable[[str], dict[str, Any]]
 
@@ -31,6 +41,9 @@ class SessionUser:
     uid: str
     reviewer_name: str
     email: str | None = None
+    role: str | None = None
+    institution: str | None = None
+    auth_method: str | None = None
 
 
 class SessionManager:
@@ -69,6 +82,9 @@ class SessionManager:
             "uid": user.uid,
             "reviewer_name": user.reviewer_name,
             "email": user.email,
+            "role": user.role,
+            "institution": user.institution,
+            "auth_method": user.auth_method,
             "exp": int(time.time()) + SESSION_MAX_AGE_S,
         }
         payload_b64 = self._b64e(json.dumps(payload, separators=(",", ":")).encode("utf-8"))
@@ -96,10 +112,16 @@ class SessionManager:
         if not isinstance(uid, str) or not uid or not isinstance(reviewer_name, str):
             return None
         email = payload.get("email")
+        role = payload.get("role")
+        institution = payload.get("institution")
+        auth_method = payload.get("auth_method")
         return SessionUser(
             uid=uid,
             reviewer_name=reviewer_name,
             email=email if isinstance(email, str) else None,
+            role=role if isinstance(role, str) else None,
+            institution=institution if isinstance(institution, str) else None,
+            auth_method=auth_method if isinstance(auth_method, str) else None,
         )
 
     def set_session_cookie(self, response: Response, user: SessionUser) -> None:
@@ -150,7 +172,14 @@ class SessionManager:
             display_name = None if email else dev_user
             reviewer_name = self._derive_reviewer_name(display_name, email)
             uid = f"dev:{dev_user.lower()}"
-            return SessionUser(uid=uid, reviewer_name=reviewer_name, email=email)
+            return SessionUser(
+                uid=uid,
+                reviewer_name=reviewer_name,
+                email=email,
+                role="Demo Clinician",
+                institution="BioImAgent Sandbox",
+                auth_method="demo",
+            )
 
         # AUTH_MODE == "firebase"
         id_token = (payload.id_token or "").strip()
@@ -175,11 +204,18 @@ class SessionManager:
         name_raw = claims.get("name")
         display_name = str(name_raw).strip() if isinstance(name_raw, str) else None
         reviewer_name = self._derive_reviewer_name(display_name, email)
-        return SessionUser(uid=uid, reviewer_name=reviewer_name, email=email)
+        return SessionUser(
+            uid=uid,
+            reviewer_name=reviewer_name,
+            email=email,
+            role="Radiologist",
+            institution="Federated SSO",
+            auth_method="firebase",
+        )
 
 
 def require_csrf_header(request: Request) -> None:
-    """Enforce ``X-Requested-With: SecondOpinion`` on every POST request."""
+    """Enforce ``X-Requested-With: SecondOpinion`` on every POST/DELETE request."""
     if request.headers.get(CSRF_HEADER_NAME) != CSRF_HEADER_VALUE:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN)
 
@@ -194,7 +230,25 @@ def require_session(request: Request) -> SessionUser:
     return user
 
 
+def _to_session_response(user: SessionUser) -> SessionResponse:
+    return SessionResponse(
+        reviewer_name=user.reviewer_name,
+        email=user.email,
+        role=user.role,
+        institution=user.institution,
+        auth_method=user.auth_method,
+    )
+
+
 router = APIRouter(tags=["auth"])
+
+
+@router.get("/session", response_model=SessionResponse)
+async def get_current_session(
+    user: SessionUser = Depends(require_session),  # noqa: B008
+) -> SessionResponse:
+    """Verify the signed httpOnly session cookie and return active clinician profile."""
+    return _to_session_response(user)
 
 
 @router.post(
@@ -213,9 +267,139 @@ async def create_session(
     request.app.state.db.append_audit(
         "session_created",
         user.uid,
-        {"reviewer_name": user.reviewer_name},
+        {"reviewer_name": user.reviewer_name, "auth_method": user.auth_method},
     )
-    return SessionResponse(reviewer_name=user.reviewer_name, email=user.email)
+    return _to_session_response(user)
+
+
+@router.post(
+    "/auth/login",
+    response_model=SessionResponse,
+    dependencies=[Depends(require_csrf_header)],
+)
+async def login_with_password(
+    payload: LoginRequest,
+    request: Request,
+    response: Response,
+) -> SessionResponse:
+    """Verify work email + PBKDF2-SHA256 password hash and issue httpOnly session cookie."""
+    limiter: SlidingWindowLimiter | None = getattr(request.app.state, "auth_limiter", None)
+    client_key = f"login:{payload.email.strip().lower()}"
+    if limiter is not None:
+        try:
+            limiter.check_and_record(client_key)
+        except RateLimitExceeded as exc:
+            raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS) from exc
+
+    email = payload.email.strip().lower()
+    if not _EMAIL_RE.match(email):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED)
+
+    db: Database = request.app.state.db
+    verified = db.authenticate_email_password(email, payload.password)
+    if verified is None:
+        db.append_audit("login_failed", email, {"reason": "invalid_credentials"})
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED)
+
+    user = SessionUser(
+        uid=verified["uid"],
+        reviewer_name=verified["reviewer_name"],
+        email=verified["email"],
+        role=verified["role"],
+        institution=verified["institution"],
+        auth_method="password",
+    )
+    manager: SessionManager = request.app.state.session_manager
+    manager.set_session_cookie(response, user)
+    db.append_audit(
+        "session_created",
+        user.uid,
+        {
+            "reviewer_name": user.reviewer_name,
+            "role": user.role,
+            "auth_method": "password",
+        },
+    )
+    return _to_session_response(user)
+
+
+@router.post(
+    "/auth/register",
+    response_model=SessionResponse,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_csrf_header)],
+)
+async def register_clinician_account(
+    payload: RegisterRequest,
+    request: Request,
+    response: Response,
+) -> SessionResponse:
+    """Create a PBKDF2-hashed clinician account and issue an authenticated session cookie."""
+    limiter: SlidingWindowLimiter | None = getattr(request.app.state, "auth_limiter", None)
+    client_host = request.client.host if request.client else "local"
+    if limiter is not None:
+        try:
+            limiter.check_and_record(f"register:{client_host}")
+        except RateLimitExceeded as exc:
+            raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS) from exc
+
+    email = payload.email.strip().lower()
+    if not _EMAIL_RE.match(email):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={
+                "message_key": FailureMessageKey.INTERNAL.value,
+                "reason": "Enter a valid work email.",
+            },
+        )
+    if len(payload.password) < 6:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={
+                "message_key": FailureMessageKey.INTERNAL.value,
+                "reason": "Password must be at least 6 characters.",
+            },
+        )
+
+    db: Database = request.app.state.db
+    try:
+        created = db.create_user(
+            email=email,
+            password=payload.password,
+            reviewer_name=payload.reviewer_name,
+            role=payload.role,
+            institution=payload.institution,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={
+                "message_key": FailureMessageKey.INTERNAL.value,
+                "reason": str(exc),
+            },
+        ) from exc
+
+    user = SessionUser(
+        uid=created["uid"],
+        reviewer_name=created["reviewer_name"],
+        email=created["email"],
+        role=created["role"],
+        institution=created["institution"],
+        auth_method="password",
+    )
+    manager: SessionManager = request.app.state.session_manager
+    manager.set_session_cookie(response, user)
+    db.append_audit(
+        "user_registered",
+        user.uid,
+        {
+            "email": user.email,
+            "reviewer_name": user.reviewer_name,
+            "role": user.role,
+            "institution": user.institution,
+        },
+    )
+    return _to_session_response(user)
 
 
 @router.delete("/session")

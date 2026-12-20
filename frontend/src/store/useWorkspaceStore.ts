@@ -16,11 +16,13 @@ import type {
 } from "../api/types";
 import { AppFailureError } from "../api/types";
 import { authAdapter, type AuthUser } from "../auth";
+import type { RegisterAccountInput } from "../auth/types";
 import { getFailureText, RUN_STEPS } from "../utils/copy";
 
 export type RunStatus = "idle" | "running" | "needs_choice" | "review" | "saved" | "failed";
 export type StepStatus = "pending" | "active" | "complete";
-export type RightTab = "changes" | "prior_report" | "details";
+export type RightTab = "changes" | "agentic" | "prior_report" | "details";
+export type WorkspaceCenterView = "scans" | "agentic";
 export type DecisionAction = "accept" | "edit" | "reject";
 
 export interface CardDecisionState {
@@ -122,6 +124,7 @@ export interface WorkspaceState {
   currentOnly: boolean;
 
   // Layout / Panels
+  workspaceView: WorkspaceCenterView;
   leftRailCollapsed: boolean;
   rightPanelCollapsed: boolean;
   rightTab: RightTab;
@@ -142,6 +145,7 @@ export interface WorkspaceState {
   // Actions
   initAuth: () => Promise<void>;
   signInWithEmail: (email: string, password: string) => Promise<boolean>;
+  registerWithEmail: (input: RegisterAccountInput) => Promise<boolean>;
   signInWithGoogle: () => Promise<boolean>;
   signInDemo: () => Promise<boolean>;
   signOut: () => Promise<void>;
@@ -176,6 +180,7 @@ export interface WorkspaceState {
   toggleMarks: () => void;
   toggleCurrentOnly: () => void;
 
+  setWorkspaceView: (view: WorkspaceCenterView) => void;
   toggleLeftRail: () => void;
   toggleRightPanel: () => void;
   setRightTab: (tab: RightTab) => void;
@@ -221,6 +226,7 @@ const DEFAULT_DATA_STATE = {
   invert: false,
   showMarks: true,
   currentOnly: false,
+  workspaceView: "scans" as WorkspaceCenterView,
   leftRailCollapsed: false,
   rightPanelCollapsed: false,
   rightTab: "changes" as RightTab,
@@ -359,6 +365,21 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       set({
         authLoading: false,
         authError: err instanceof Error ? err.message : "Could not sign in. Try again.",
+      });
+      return false;
+    }
+  },
+
+  async registerWithEmail(input: RegisterAccountInput) {
+    set({ authLoading: true, authError: null });
+    try {
+      const user = await authAdapter.registerWithEmail(input);
+      set({ user, authLoading: false, authReady: true, authError: null });
+      return true;
+    } catch (err) {
+      set({
+        authLoading: false,
+        authError: err instanceof Error ? err.message : "Could not create account. Try again.",
       });
       return false;
     }
@@ -759,6 +780,10 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
 
   toggleCurrentOnly() {
     set((state) => ({ currentOnly: !state.currentOnly }));
+  },
+
+  setWorkspaceView(view: WorkspaceCenterView) {
+    set({ workspaceView: view });
   },
 
   toggleLeftRail() {

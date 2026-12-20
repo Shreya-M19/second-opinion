@@ -145,6 +145,7 @@ def create_app(
     app.state.run_engine = run_engine
     app.state.runs_limiter = SlidingWindowLimiter(RUNS_PER_USER_PER_HOUR)
     app.state.asks_limiter = SlidingWindowLimiter(ASKS_PER_USER_PER_HOUR)
+    app.state.auth_limiter = SlidingWindowLimiter(25)
 
     if cfg.app_env == "dev":
         app.add_middleware(

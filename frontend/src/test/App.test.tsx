@@ -246,4 +246,32 @@ describe("BioImAgent Frontend (P1)", () => {
     });
     expect(findForbiddenWords(container.textContent ?? "")).toEqual([]);
   });
+
+  it("supports clinician account registration and renders interactive Agentic Flow Diagram in workspace", async () => {
+    renderWithRouter("/login");
+    expect(screen.getByTestId("agentic-flow-diagram")).toBeInTheDocument();
+
+    // Switch to Register tab and create clinician account
+    fireEvent.click(screen.getByTestId("tab-register"));
+    fireEvent.change(screen.getByLabelText("Full name"), {
+      target: { value: "Dr. Shreya Sancheti" },
+    });
+    fireEvent.change(screen.getByLabelText("Work email"), {
+      target: { value: "shreya@hospital.org" },
+    });
+    fireEvent.change(screen.getByLabelText("Password"), {
+      target: { value: "ClinicalPass123" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Create account & sign in" }));
+
+    await screen.findByTestId("left-compare-button");
+
+    // Toggle Workspace center view to Live Agentic Flow Diagram
+    fireEvent.click(screen.getByTestId("toggle-agentic-view"));
+    expect(await screen.findByTestId("agentic-flow-diagram")).toBeInTheDocument();
+
+    // Toggle back to side-by-side scans
+    fireEvent.click(screen.getByTestId("toggle-scans-view"));
+    expect(await screen.findByTestId("viewport-current")).toBeInTheDocument();
+  });
 });

@@ -1,4 +1,6 @@
 import { useEffect } from "react";
+import { AgenticFlowDiagram } from "../components/AgenticFlowDiagram";
+import { GoogleColorBar } from "../components/BrandPanel";
 import { ChangesPanel } from "../components/ChangesPanel";
 import { CommandBar } from "../components/CommandBar";
 import { PatientBanner } from "../components/PatientBanner";
@@ -16,11 +18,13 @@ export function WorkspacePage() {
   const selectedCase = useWorkspaceStore((s) => s.selectedCase);
   const selectedPriorId = useWorkspaceStore((s) => s.selectedPriorId);
   const runStatus = useWorkspaceStore((s) => s.runStatus);
+  const steps = useWorkspaceStore((s) => s.steps);
   const result = useWorkspaceStore((s) => s.result);
   const decisions = useWorkspaceStore((s) => s.decisions);
   const activeEditId = useWorkspaceStore((s) => s.activeEditId);
   const saving = useWorkspaceStore((s) => s.saving);
   const savedReport = useWorkspaceStore((s) => s.savedReport);
+  const workspaceView = useWorkspaceStore((s) => s.workspaceView);
   const leftRailCollapsed = useWorkspaceStore((s) => s.leftRailCollapsed);
   const previewOpen = useWorkspaceStore((s) => s.previewOpen);
   const shortcutsOpen = useWorkspaceStore((s) => s.shortcutsOpen);
@@ -31,6 +35,7 @@ export function WorkspacePage() {
   const selectPrior = useWorkspaceStore((s) => s.selectPrior);
   const startCompare = useWorkspaceStore((s) => s.startCompare);
   const saveReport = useWorkspaceStore((s) => s.saveReport);
+  const setWorkspaceView = useWorkspaceStore((s) => s.setWorkspaceView);
   const toggleLeftRail = useWorkspaceStore((s) => s.toggleLeftRail);
   const setPreviewOpen = useWorkspaceStore((s) => s.setPreviewOpen);
   const setShortcutsOpen = useWorkspaceStore((s) => s.setShortcutsOpen);
@@ -149,6 +154,8 @@ export function WorkspacePage() {
     activeEditId,
     saving,
   });
+  const decidedCount =
+    result?.findings.filter((f) => Boolean(decisions[f.finding_id])).length ?? 0;
   const hasAllDecisions =
     Boolean(result) &&
     (result?.findings.every((f) => Boolean(decisions[f.finding_id])) ?? false);
@@ -198,16 +205,19 @@ export function WorkspacePage() {
             className="w-full lg:w-[220px] shrink-0 bg-light-surface border-b lg:border-b-0 lg:border-r border-light-border flex flex-col min-h-0 overflow-y-auto so-scroll p-3.5 space-y-3.5"
             aria-label="Study selection"
           >
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-bold text-light-text tracking-tight">Studies</span>
-              <button
-                type="button"
-                onClick={toggleLeftRail}
-                aria-label="Collapse study rail"
-                className="hidden lg:flex w-6 h-6 rounded-md text-light-muted hover:text-light-text hover:bg-light-subtle items-center justify-center transition-colors"
-              >
-                ‹
-              </button>
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-bold text-light-text tracking-tight">Studies</span>
+                <button
+                  type="button"
+                  onClick={toggleLeftRail}
+                  aria-label="Collapse study rail"
+                  className="hidden lg:flex w-6 h-6 rounded-md text-light-muted hover:text-light-text hover:bg-light-subtle items-center justify-center transition-colors"
+                >
+                  ‹
+                </button>
+              </div>
+              <GoogleColorBar className="h-1 w-16" />
             </div>
 
             {cases.length > 1 && (
@@ -230,13 +240,14 @@ export function WorkspacePage() {
               </div>
             )}
 
-            {/* Current study card */}
+            {/* Current study card (Google Blue accent) */}
             {currentStudy && (
               <div className="space-y-1.5">
-                <div className="text-[10px] font-bold text-light-muted uppercase tracking-wider">
-                  Current study
+                <div className="text-[10px] font-bold text-[#185ABC] uppercase tracking-wider flex items-center gap-1.5">
+                  <span className="w-2 h-2 rounded-full bg-[#4285F4]" aria-hidden="true" />
+                  <span>Current study</span>
                 </div>
-                <div className="rounded-lg border border-[#AECBFA] bg-[#F4F8FF] p-2.5 space-y-1 shadow-card">
+                <div className="rounded-lg border-l-4 border-l-[#4285F4] border border-[#AECBFA] bg-[#F4F8FF] p-2.5 space-y-1 shadow-card">
                   <div className="flex items-center justify-between gap-1">
                     <span className="text-xs font-bold text-light-text">
                       {formatModalityLabel(currentStudy.modality)}
@@ -255,10 +266,11 @@ export function WorkspacePage() {
               </div>
             )}
 
-            {/* Compare with list */}
+            {/* Compare with list (Google Green accent) */}
             <div className="space-y-1.5">
-              <div className="text-[10px] font-bold text-light-muted uppercase tracking-wider">
-                Compare with
+              <div className="text-[10px] font-bold text-[#137333] uppercase tracking-wider flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-[#34A853]" aria-hidden="true" />
+                <span>Compare with</span>
               </div>
               {priorStudies.length > 0 ? (
                 <div className="space-y-1.5">
@@ -272,7 +284,7 @@ export function WorkspacePage() {
                         aria-pressed={selected}
                         className={`w-full text-left rounded-lg p-2.5 border transition-all space-y-1 ${
                           selected
-                            ? "border-[#A8DAB5] bg-[#F2FAF4] text-light-text shadow-card"
+                            ? "border-l-4 border-l-[#34A853] border-[#A8DAB5] bg-[#F2FAF4] text-light-text shadow-card"
                             : "border-light-border bg-light-subtle text-light-muted hover:text-light-text hover:bg-white"
                         }`}
                       >
@@ -317,31 +329,82 @@ export function WorkspacePage() {
 
             {selectedCase?.reason_for_exam && (
               <div className="pt-3 border-t border-light-border space-y-1">
-                <div className="text-[10px] font-bold text-light-muted uppercase tracking-wider">
-                  Reason for exam
+                <div className="text-[10px] font-bold text-[#8D4B00] uppercase tracking-wider flex items-center gap-1.5">
+                  <span className="w-2 h-2 rounded-full bg-[#FBBC05]" aria-hidden="true" />
+                  <span>Reason for exam</span>
                 </div>
-                <p className="text-xs text-light-muted leading-relaxed bg-light-subtle rounded-md p-2.5 border border-light-border">
+                <p className="text-xs text-light-muted leading-relaxed bg-[#FFFDF5] rounded-md p-2.5 border border-[#FDE293]">
                   {selectedCase.reason_for_exam}
                 </p>
               </div>
             )}
+
+            {/* Agentic Orchestration Quick Card in Left Rail */}
+            <div className="pt-3 border-t border-light-border space-y-1.5">
+              <div className="text-[10px] font-bold text-[#B31412] uppercase tracking-wider flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-[#EA4335]" aria-hidden="true" />
+                <span>Agentic pipeline</span>
+              </div>
+              <div className="rounded-lg border border-light-border bg-light-subtle p-2.5 space-y-1.5 text-[11px] text-light-muted">
+                <p className="leading-snug">
+                  Google ADK Coordinator delegates Parallel Scan Readers, Caliper Runner, QA Verifier Loop & Human Gate.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setWorkspaceView(workspaceView === "agentic" ? "scans" : "agentic")}
+                  className="text-primary font-semibold hover:underline"
+                >
+                  {workspaceView === "agentic" ? "← Back to scan viewer" : "Inspect live flow graph →"}
+                </button>
+              </div>
+            </div>
           </aside>
         )}
 
-        {/* Center Scan Viewer + Command Bar */}
+        {/* Center Scan Viewer OR Live Agentic Flow Diagram + Command Bar */}
         <main
           data-testid="viewer-column"
           className="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden"
         >
-          <ScanViewer />
+          {workspaceView === "scans" ? (
+            <ScanViewer />
+          ) : (
+            <div className="flex-1 min-h-0 overflow-y-auto so-scroll p-4 sm:p-5 bg-light-bg space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-sm font-bold text-light-text">
+                    Live Multi-Agent Comparison & Safety Verification Architecture
+                  </h2>
+                  <p className="text-xs text-light-muted">
+                    Real-time Google ADK execution graph for {selectedCase?.case_id ?? "active study"} — click any agent node to inspect its tools and deterministic guardrails.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setWorkspaceView("scans")}
+                  className="px-3 py-1.5 rounded-md bg-white border border-light-border-strong text-xs font-semibold text-light-text hover:bg-light-subtle shadow-sm"
+                >
+                  ← Return to side-by-side scans
+                </button>
+              </div>
+
+              <AgenticFlowDiagram
+                runStatus={runStatus}
+                steps={steps}
+                findingsCount={result?.findings.length ?? 0}
+                heldBackCount={result?.held_back.length ?? 0}
+                decidedCount={decidedCount}
+              />
+            </div>
+          )}
           <CommandBar />
         </main>
 
-        {/* Right Panel: What changed? */}
+        {/* Right Panel: What changed? + Agentic Flow Tab */}
         <ChangesPanel />
       </div>
 
-      {/* Bottom Footer Bar */}
+      {/* Bottom Footer Bar with Google 4-Color Status Indicator */}
       <footer className="h-12 shrink-0 px-4 bg-light-surface border-t border-light-border flex items-center justify-between gap-4">
         <div
           role="status"
@@ -349,9 +412,12 @@ export function WorkspacePage() {
           className="text-xs text-light-muted font-medium truncate flex items-center gap-2"
           data-testid="workspace-status"
         >
-          {statusMessage && (
-            <span className="w-2 h-2 rounded-full bg-primary shrink-0" aria-hidden="true" />
-          )}
+          <span className="inline-flex items-center gap-0.5 shrink-0" aria-hidden="true">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#4285F4]" />
+            <span className="w-1.5 h-1.5 rounded-full bg-[#EA4335]" />
+            <span className="w-1.5 h-1.5 rounded-full bg-[#FBBC05]" />
+            <span className="w-1.5 h-1.5 rounded-full bg-[#34A853]" />
+          </span>
           <span className="truncate">{statusMessage}</span>
         </div>
 

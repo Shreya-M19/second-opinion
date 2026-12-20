@@ -9,8 +9,9 @@ import {
   type Auth,
 } from "firebase/auth";
 import { api, isDemoModeEnabled } from "../api";
+import { AppFailureError, type SessionResponse } from "../api/types";
 import { getFirstName, LOGIN_ERRORS } from "../utils/copy";
-import type { AuthAdapter, AuthUser } from "./types";
+import type { AuthAdapter, AuthUser, RegisterAccountInput } from "./types";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -40,19 +41,38 @@ function getFirebaseAuth(): Auth {
   return getAuth(app);
 }
 
-async function exchangeTokenForSession(idToken: string, fallbackEmail: string | null, isDemo: boolean): Promise<AuthUser> {
-  const session = await api.createSession({ id_token: idToken });
+function toAuthUser(session: SessionResponse, fallbackEmail: string | null, isDemo: boolean): AuthUser {
   return {
     name: session.reviewer_name,
     firstName: getFirstName(session.reviewer_name),
     email: session.email ?? fallbackEmail,
+    role: session.role ?? (isDemo ? "Demo Clinician" : "Radiologist"),
+    institution: session.institution ?? "Clinical Review",
+    authMethod: session.auth_method ?? (isDemo ? "demo" : "password"),
     isDemo,
   };
+}
+
+async function exchangeTokenForSession(
+  idToken: string,
+  fallbackEmail: string | null,
+  isDemo: boolean,
+): Promise<AuthUser> {
+  const session = await api.createSession({ id_token: idToken });
+  return toAuthUser(session, fallbackEmail, isDemo);
 }
 
 export function createFirebaseAuthAdapter(): AuthAdapter {
   return {
     async restoreSession(): Promise<AuthUser | null> {
+      // First verify server-signed httpOnly session cookie directly
+      const serverSession = await api.getSession();
+      if (serverSession) {
+        return toAuthUser(serverSession, serverSession.email ?? null, serverSession.auth_method === "demo");
+      }
+      if (!hasFirebaseConfig()) {
+        return null;
+      }
       try {
         const auth = getFirebaseAuth();
         const current = auth.currentUser;
@@ -74,13 +94,11 @@ export function createFirebaseAuthAdapter(): AuthAdapter {
       }
       if (!hasFirebaseConfig()) {
         try {
-          const session = await api.createSession({ dev_user: trimmedEmail });
-          return {
-            name: session.reviewer_name,
-            firstName: getFirstName(session.reviewer_name),
-            email: session.email ?? trimmedEmail,
-            isDemo: false,
-          };
+          const session = await api.loginWithPassword({
+            email: trimmedEmail,
+            password,
+          });
+          return toAuthUser(session, trimmedEmail, false);
         } catch {
           throw new Error(LOGIN_ERRORS.signInFailed);
         }
@@ -92,6 +110,31 @@ export function createFirebaseAuthAdapter(): AuthAdapter {
         return await exchangeTokenForSession(idToken, cred.user.email, false);
       } catch {
         throw new Error(LOGIN_ERRORS.signInFailed);
+      }
+    },
+
+    async registerWithEmail(input: RegisterAccountInput): Promise<AuthUser> {
+      const trimmedEmail = input.email.trim();
+      if (!EMAIL_PATTERN.test(trimmedEmail)) {
+        throw new Error(LOGIN_ERRORS.invalidEmail);
+      }
+      if (input.password.length < 6) {
+        throw new Error(LOGIN_ERRORS.shortPassword);
+      }
+      try {
+        const session = await api.registerAccount({
+          email: trimmedEmail,
+          password: input.password,
+          reviewer_name: input.reviewerName.trim() || "Dr. Reviewer",
+          role: input.role.trim() || "Thoracic Radiologist",
+          institution: input.institution.trim() || "Clinical Imaging",
+        });
+        return toAuthUser(session, trimmedEmail, false);
+      } catch (err) {
+        if (err instanceof AppFailureError && err.message && err.message !== err.messageKey) {
+          throw new Error(err.message);
+        }
+        throw new Error("Account registration failed. Check your details and try again.");
       }
     },
 
@@ -114,12 +157,7 @@ export function createFirebaseAuthAdapter(): AuthAdapter {
       if (!hasFirebaseConfig()) {
         try {
           const session = await api.createSession({ dev_user: "Dr. Meera Patel" });
-          return {
-            name: session.reviewer_name,
-            firstName: getFirstName(session.reviewer_name),
-            email: session.email ?? "demo@secondopinion.local",
-            isDemo: true,
-          };
+          return toAuthUser(session, "demo@bioimagent.local", true);
         } catch {
           throw new Error(LOGIN_ERRORS.demoFailed);
         }

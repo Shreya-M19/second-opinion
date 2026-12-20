@@ -13,7 +13,9 @@ import type {
   ComparisonResult,
   FailureMessageKey,
   IncludedFinding,
+  LoginRequest,
   PriorChoiceOption,
+  RegisterRequest,
   ReviewDecision,
   RunEvent,
   RunStarted,
@@ -486,10 +488,54 @@ export function createMockClient(options: MockClientOptions = {}): ApiClient {
       return { status: "ok" };
     },
 
+    async getSession(): Promise<SessionResponse | null> {
+      if (!reviewerEmail) return null;
+      return {
+        reviewer_name: reviewerName,
+        email: reviewerEmail,
+        role: "Thoracic Radiologist",
+        institution: "BioImAgent Thoracic Center",
+        auth_method: "mock",
+      };
+    },
+
     async createSession(input: SessionRequest): Promise<SessionResponse> {
       reviewerName = input.dev_user?.trim() || DEFAULT_DEMO_REVIEWER;
-      reviewerEmail = input.dev_user ? `${input.dev_user.toLowerCase().replace(/\s+/g, ".")}@secondopinion.local` : "demo@secondopinion.local";
-      return { reviewer_name: reviewerName, email: reviewerEmail };
+      reviewerEmail = input.dev_user ? `${input.dev_user.toLowerCase().replace(/\s+/g, ".")}@bioimagent.local` : "demo@bioimagent.local";
+      return {
+        reviewer_name: reviewerName,
+        email: reviewerEmail,
+        role: "Demo Clinician",
+        institution: "BioImAgent Sandbox",
+        auth_method: "demo",
+      };
+    },
+
+    async loginWithPassword(input: LoginRequest): Promise<SessionResponse> {
+      if (input.password.length < 6) {
+        throw new AppFailureError(401, "internal", "Invalid email or password.");
+      }
+      reviewerEmail = input.email.trim().toLowerCase();
+      reviewerName = DEFAULT_DEMO_REVIEWER;
+      return {
+        reviewer_name: reviewerName,
+        email: reviewerEmail,
+        role: "Thoracic Radiologist",
+        institution: "BioImAgent Thoracic Center",
+        auth_method: "password",
+      };
+    },
+
+    async registerAccount(input: RegisterRequest): Promise<SessionResponse> {
+      reviewerEmail = input.email.trim().toLowerCase();
+      reviewerName = input.reviewer_name.trim() || DEFAULT_DEMO_REVIEWER;
+      return {
+        reviewer_name: reviewerName,
+        email: reviewerEmail,
+        role: input.role || "Thoracic Radiologist",
+        institution: input.institution || "Clinical Imaging",
+        auth_method: "password",
+      };
     },
 
     async deleteSession(): Promise<void> {

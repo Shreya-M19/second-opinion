@@ -69,9 +69,25 @@ class SessionRequest(BaseModel):
     dev_user: str | None = None
 
 
+class LoginRequest(BaseModel):
+    email: str = Field(min_length=3, max_length=160)
+    password: str = Field(min_length=6, max_length=128)
+
+
+class RegisterRequest(BaseModel):
+    email: str = Field(min_length=3, max_length=160)
+    password: str = Field(min_length=6, max_length=128)
+    reviewer_name: str = Field(min_length=2, max_length=100)
+    role: str = Field(default="Thoracic Radiologist", max_length=80)
+    institution: str = Field(default="Clinical Imaging", max_length=120)
+
+
 class SessionResponse(BaseModel):
     reviewer_name: str
     email: str | None = None
+    role: str | None = None
+    institution: str | None = None
+    auth_method: str | None = None
 
 
 class Study(BaseModel):

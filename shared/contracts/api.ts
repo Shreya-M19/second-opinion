@@ -28,12 +28,56 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * Get Current Session
+         * @description Verify the signed httpOnly session cookie and return active clinician profile.
+         */
+        get: operations["get_current_session_api_session_get"];
         put?: never;
         /** Create Session */
         post: operations["create_session_api_session_post"];
         /** Delete Session */
         delete: operations["delete_session_api_session_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Login With Password
+         * @description Verify work email + PBKDF2-SHA256 password hash and issue httpOnly session cookie.
+         */
+        post: operations["login_with_password_api_auth_login_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Register Clinician Account
+         * @description Create a PBKDF2-hashed clinician account and issue an authenticated session cookie.
+         */
+        post: operations["register_clinician_account_api_auth_register_post"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -524,6 +568,13 @@ export interface components {
          * @enum {string}
          */
         Laterality: "right" | "left" | "bilateral" | "midline";
+        /** LoginRequest */
+        LoginRequest: {
+            /** Email */
+            email: string;
+            /** Password */
+            password: string;
+        };
         /** Measurement */
         Measurement: {
             /** Prior Mm */
@@ -582,6 +633,25 @@ export interface components {
             text: string;
             /** Source */
             source: string;
+        };
+        /** RegisterRequest */
+        RegisterRequest: {
+            /** Email */
+            email: string;
+            /** Password */
+            password: string;
+            /** Reviewer Name */
+            reviewer_name: string;
+            /**
+             * Role
+             * @default Thoracic Radiologist
+             */
+            role: string;
+            /**
+             * Institution
+             * @default Clinical Imaging
+             */
+            institution: string;
         };
         /** ReviewDecision */
         ReviewDecision: {
@@ -684,6 +754,12 @@ export interface components {
             reviewer_name: string;
             /** Email */
             email?: string | null;
+            /** Role */
+            role?: string | null;
+            /** Institution */
+            institution?: string | null;
+            /** Auth Method */
+            auth_method?: string | null;
         };
         /** Study */
         Study: {
@@ -762,6 +838,26 @@ export interface operations {
             };
         };
     };
+    get_current_session_api_session_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionResponse"];
+                };
+            };
+        };
+    };
     create_session_api_session_post: {
         parameters: {
             query?: never;
@@ -813,6 +909,72 @@ export interface operations {
                     "application/json": {
                         [key: string]: string;
                     };
+                };
+            };
+        };
+    };
+    login_with_password_api_auth_login_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoginRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    register_clinician_account_api_auth_register_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegisterRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
